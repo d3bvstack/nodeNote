@@ -202,51 +202,51 @@ All ratios below are computed from exact sRGB relative luminance. Decorative hai
 
 ---
 
-## 3. Typography System
+## 3. Typography system
 
-### Font Families & Justification
-- **Editorial Serif (`--font-editorial`):** `'Literata', 'Newsreader', Georgia, 'Times New Roman', serif`
-  - *Justification:* Designed specifically for extended screen reading; conveys literary authorship and cleanly distinguishes narrative titles and scene drafts from structural tool chrome.
-- **Interface Sans (`--font-ui`):** `'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
-  - *Justification:* Neutral, crisp x-height with distinct glyph forms (`I`/`l`/`1`, `0`/`O`) and native tabular figures (`tnum`)—remains legible inside compact inspector grids, node badges, and scaled canvas labels.
-- **Structured Mono (`--font-mono`):** `'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace`
-  - *Justification:* Used for node identifiers (`CH-042`), zoom percentage, keyboard shortcut badges, and raw markdown/token syntax.
+### Font families and justification
+- **Editorial Serif `--font-editorial`.** `'Literata', 'Newsreader', Georgia, 'Times New Roman', serif`
+  - *Justification.* The serif supports extended screen reading. It conveys literary authorship. It distinguishes narrative titles and scene drafts from structural tool chrome.
+- **Interface Sans `--font-ui`.** `'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
+  - *Justification.* The sans has a neutral crisp x-height and distinct glyph forms such as `I`, `l`, `1`, `0`, and `O`. It has native tabular figures through `tnum`. It stays legible inside compact inspector grids, node badges, and scaled canvas labels.
+- **Structured Mono `--font-mono`.** `'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace`
+  - *Justification.* The mono face marks node identifiers such as `CH-042`, the zoom percentage, keyboard shortcut badges, and raw markdown syntax.
 
-### Numeric & Prose Rules
+### Numeric and prose rules
 - Apply `font-variant-numeric: tabular-nums;` to zoom percentages, node counts, word counts, chapter indices, and edge weights.
-- Constrain long-form prose inside the Inspector / Focus Reader to **`60–72ch`** max measure to protect reading rhythm.
-- Never apply all-caps to narrative titles; reserve `uppercase` strictly for short `11px` preset labels/section eyebrows with `+0.06em` tracking.
+- Constrain long-form prose inside the Inspector and Focus Reader to a maximum measure of `60 to 72ch`. The limit protects reading rhythm.
+- Never apply all-caps to narrative titles; reserve `uppercase` for short `11px` preset labels/section eyebrows with `+0.06em` tracking.
 
-### Type Scale Tokens
+### Type scale tokens
 
-| Token | Size (`rem` / `px`) | Line Height | Weight | Letter Spacing | Font Family |
+| Token | Size `rem` / `px` | Line Height | Weight | Letter Spacing | Font Family |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `type-display` | `1.75rem` / `28px` | `1.20` (`34px`) | `600` | `-0.02em` | Editorial |
-| `type-title-lg` | `1.375rem` / `22px` | `1.27` (`28px`) | `600` | `-0.015em` | Editorial |
-| `type-title-md` | `1.0625rem` / `17px` | `1.35` (`23px`) | `600` | `-0.01em` | Editorial |
-| `type-node-title` | `0.9375rem` / `15px` | `1.33` (`20px`) | `600` | `-0.005em` | Editorial |
-| `type-prose` | `0.9375rem` / `15px` | `1.60` (`24px`) | `400` | `0` | Editorial |
-| `type-body` | `0.875rem` / `14px` | `1.50` (`21px`) | `400` | `0` | UI |
-| `type-body-strong` | `0.875rem` / `14px` | `1.50` (`21px`) | `600` | `0` | UI |
-| `type-label` | `0.8125rem` / `13px` | `1.38` (`18px`) | `500` | `0` | UI |
-| `type-caption` | `0.75rem` / `12px` | `1.33` (`16px`) | `500` | `+0.01em` | UI |
-| `type-eyebrow` | `0.6875rem` / `11px` | `1.27` (`14px`) | `600` | `+0.06em` | UI (uppercase) |
-| `type-mono-sm` | `0.75rem` / `12px` | `1.33` (`16px`) | `500` | `0` | Mono (`tnum`) |
+| `type-display` | `1.75rem` / `28px` | `1.20` `34px` | `600` | `-0.02em` | Editorial |
+| `type-title-lg` | `1.375rem` / `22px` | `1.27` `28px` | `600` | `-0.015em` | Editorial |
+| `type-title-md` | `1.0625rem` / `17px` | `1.35` `23px` | `600` | `-0.01em` | Editorial |
+| `type-node-title` | `0.9375rem` / `15px` | `1.33` `20px` | `600` | `-0.005em` | Editorial |
+| `type-prose` | `0.9375rem` / `15px` | `1.60` `24px` | `400` | `0` | Editorial |
+| `type-body` | `0.875rem` / `14px` | `1.50` `21px` | `400` | `0` | UI |
+| `type-body-strong` | `0.875rem` / `14px` | `1.50` `21px` | `600` | `0` | UI |
+| `type-label` | `0.8125rem` / `13px` | `1.38` `18px` | `500` | `0` | UI |
+| `type-caption` | `0.75rem` / `12px` | `1.33` `16px` | `500` | `+0.01em` | UI |
+| `type-eyebrow` | `0.6875rem` / `11px` | `1.27` `14px` | `600` | `+0.06em` | UI uppercase |
+| `type-mono-sm` | `0.75rem` / `12px` | `1.33` `16px` | `500` | `0` | Mono `tnum` |
 
-### Canvas Zoom Level-of-Detail (LOD) Typography
+### Canvas zoom level-of-detail typography
 Because canvas text scales with viewport zoom, prevent illegible micro-text by switching rendering density at three breakpoints:
-- **Macro View (`< 50%` zoom):** Suppress excerpts, property tags, port tooltips, and non-selected edge labels. Render only the preset Node icon glyph + bold node title clamped via inverse transform so effective rendered title size stays **`≥ 11px`**. Group frames show only name and Node count at macro zoom.
-- **Working View (`50%–125%` zoom):** Standard node card anatomy—type badge, title (`type-node-title`), 2–3 line clamped excerpt (`type-caption` or `type-label`), up to 3 compact attribute tags, and edge verb pills on hover/selection (or always-visible when toggled).
-- **Detail / Authoring View (`> 125%` zoom):** Display expanded free properties present on the Node, inline markdown preview, and permanent port labels.
+- **Macro View `< 50%` zoom.** Suppress excerpts, property tags, port tooltips, and non-selected edge labels. Render only the preset Node icon glyph + bold node title clamped via inverse transform so effective rendered title size stays `≥ 11px`. Group frames show only name and Node count at macro zoom.
+- **Working View `50% to 125%` zoom.** Render the standard node card anatomy. Show the type badge and the title in `type-node-title`. Show a 2 to 3 line clamped excerpt in `type-caption` or `type-label`. Show up to 3 compact attribute tags. Show edge verb pills on hover or selection. A toggle can show the pills at all times.
+- **Detail / Authoring View `> 125%` zoom.** Display expanded free properties present on the Node, inline markdown preview, and permanent port labels.
 
 ---
 
-## 4. Layout, Spacing & Grid
+## 4. Layout, spacing, and grid
 
-### Base Unit & Semantic Spacing Scale
-Built on a **`4px` (`0.25rem`)** spatial grid. Snap canvas node drag positions to an optional **`16px`** magnetic grid (`8px` fine step with `Alt`/`Option` held).
+### Base unit and semantic spacing scale
+The layout uses a `4px` grid step, which equals `0.25rem`. Snap canvas node drag positions to an optional `16px` magnetic grid. An `8px` fine step applies while the user holds Alt or Option.
 
-| Semantic Token | Value (`px` / `rem`) | Primary Usage |
+| Semantic Token | Value `px` / `rem` | Primary Usage |
 | :--- | :--- | :--- |
 | `space-inline-xs` | `4px` / `0.25rem` | Icon-to-label tight gap, kbd chip padding |
 | `space-inline-sm` | `8px` / `0.5rem` | Badge padding, button icon gap, toolbar button spacing |
@@ -256,19 +256,19 @@ Built on a **`4px` (`0.25rem`)** spatial grid. Snap canvas node drag positions t
 | `space-stack-sm` | `8px` / `0.5rem` | Node header-to-excerpt gap, stacked badge gap |
 | `space-stack-md` | `16px` / `1rem` | Inspector field-group gap, modal content spacing |
 | `space-stack-lg` | `24px` / `1.5rem` | Inspector section divider margin, modal padding |
-| `space-panel-gutter` | `20px` / `1.25rem` | Drawer outer padding (left/right/bottom) |
+| `space-panel-gutter` | `20px` / `1.25rem` | Drawer outer padding left/right/bottom |
 | `space-canvas-node-gap` | `64px` / `4rem` | Default auto-layout horizontal sibling spacing |
 | `space-canvas-rank-gap` | `96px` / `6rem` | Default auto-layout vertical tier/arc spacing |
-| `space-canvas-dot-step` | `24px` / `1.5rem` | Background drafting dot grid pitch (at `100%` zoom) |
+| `space-canvas-dot-step` | `24px` / `1.5rem` | Background drafting dot grid pitch at `100%` zoom |
 
-### Application Shell Architecture (Desktop `≥ 1024px`)
+### Application shell architecture for wide desktop screens
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ Top Header Bar (height: 48px, surface-subtle, bottom border-subtle)         │
 │ [Project Breadcrumb / Title]   [Search Cmd+K]   [View Toggle] [Theme/Export]│
 ├───────────────┬──────────────────────────────────────────┬──────────────────┤
 │ Left Rail     │ Infinite Graph Canvas                    │ Right Inspector  │
-│ (240–280px,   │ (flex-1, surface-canvas + dot grid)      │ (340–520px,      │
+│ (240-280px,   │ (flex-1, surface-canvas + dot grid)      │ (340-520px,      │
 │ collapsible)  │                                          │ resizable &      │
 │               │   ┌─────────┐        ┌─────────┐         │ collapsible)     │
 │ • Type Filter │   │  Node   ├───────►│  Node   │         │                  │
@@ -278,51 +278,51 @@ Built on a **`4px` (`0.25rem`)** spatial grid. Snap canvas node drag positions t
 │               │ [Bottom-Center]          [Bottom-Right]  │ • Links / Graph  │
 └───────────────┴──────────────────────────────────────────┴──────────────────┘
 ```
-- **Top Header Bar:** Fixed `48px` height (`--layout-topbar-height`). Houses breadcrumb navigation, global `⌘K` search trigger, **Canvas / Outline** view switcher, undo/redo status, and focus/theme toggle.
-- **Left Rail (Outliner & Filters):** Default `260px` (`min 220px`, `max 340px`), collapsible via `⌘\` or rail toggle button. Provides preset filter toggles, Group frame list, and orphaned/unlinked Node triage queue.
-- **Infinite Canvas Viewport:** Fills remaining width/height. Houses pan/zoom surface, group frames (acts, subplots, regions), edges, nodes, floating bottom-center **Tool Dock** (offset `16px` from bottom edge), and bottom-right **Minimap + Zoom Controls** (`180×120px` minimap, collapsible).
-- **Right Inspector Drawer:** Default `380px` (`min 320px`, `max 640px` for long-form drafting), supports **Expand to Focus Reader** (`max-width: 760px` centered modal/sheet with `68ch` prose measure).
-- **Multi-column Form Grid (Inside Inspector):** Compact `12`-column CSS grid with `12px` column gap for side-by-side metadata pairs (e.g., `Status` / preset label).
+- **Top Header Bar.** The bar has a fixed `48px` height from `--layout-topbar-height`. It houses breadcrumb navigation and the global `⌘K` search trigger. It holds the Canvas and Outline view switcher, undo and redo status, and the focus and theme toggle.
+- **Left Rail Outliner & Filters.** The default width is `260px`. The width range is `min 220px` to `max 340px`. Users collapse the rail with `⌘\` or the rail toggle button. The rail provides preset filter toggles, a Group frame list, and an orphaned and unlinked Node triage queue.
+- **Infinite Canvas Viewport.** The viewport fills the remaining width and height. It houses pan and zoom, Group frames, Edges, and Nodes. Frame names can describe acts, subplots, or regions. It also holds the floating Tool Dock, offset `16px` from the bottom edge. It holds the collapsible Minimap and Zoom Controls at bottom right. The minimap measures `180×120px`.
+- **Right Inspector Drawer.** The default width is `380px`. The width range is `min 320px` to `max 640px` for long-form drafting. Users can expand the drawer to a Focus Reader. The reader is a centered modal or sheet with a `760px` maximum width and a `68ch` prose measure.
+- **Multi-column Form Grid Inside Inspector.** Use a compact `12`-column CSS grid with a `12px` column gap for side-by-side metadata pairs. Example pairs are Status and preset label.
 
-### Responsive Breakpoints & Adaptation
+### Responsive breakpoints and adaptation
 | Breakpoint | Range | Layout Behavior |
 | :--- | :--- | :--- |
-| `bp-compact` | `< 768px` | Replaces interactive canvas as default with a linear **Index Card Feed / Outliner** with jump-to-linked-node navigation. Canvas available in read-only pan/pinch mode. Inspector opens as full-screen sheet. |
-| `bp-tablet` | `768px – 1023px` | Canvas active with touch gestures (2-finger pan/pinch). Left rail and Right inspector become mutually exclusive **overlay drawers** (`max 340px` wide) so canvas stays unobstructed. |
-| `bp-desktop` | `1024px – 1439px` | Persistent Left rail (`240px`) + Canvas + Right inspector (`360px`, auto-collapses when unfocused if user prefers more canvas space). |
-| `bp-wide` | `≥ 1440px` | Full 3-pane authoring layout: Left rail (`260px`), generous Canvas, Right inspector (`420px`) with comfortable drafting measure. |
+| `bp-compact` | `< 768px` | The layout replaces the interactive canvas as the default with a linear Index Card Feed or Outliner. It includes jump-to-linked-node navigation. The Canvas stays available for read-only pan and pinch movement. The Inspector opens as a full-screen sheet. |
+| `bp-tablet` | `768px to 1023px` | The Canvas stays active with touch gestures for 2-finger pan and pinch. The Left rail and Right inspector become overlay drawers at most `340px` wide. The drawers exclude each other. The canvas stays unobstructed. |
+| `bp-desktop` | `1024px to 1439px` | The layout keeps a persistent Left rail at `240px`, the Canvas, and a Right inspector at `360px`. The inspector auto-collapses when unfocused if the user prefers more canvas space. |
+| `bp-wide` | `≥ 1440px` | Full 3-pane authoring layout: Left rail `260px`, generous Canvas, Right inspector `420px` with comfortable drafting measure. |
 
 ---
 
-## 5. Shape, Borders & Elevation
+## 5. Shape, borders, and elevation
 
-### Border-Radius Tokens
+### Border-radius tokens
 Crisp drafting-card geometry avoids bubbly/pill-heavy consumer styling while maintaining tactile approachability.
 
 | Semantic Token | Value | Applied To |
 | :--- | :--- | :--- |
 | `radius-none` | `0px` | Docked shell panes, split-pane dividers, horizontal rail rules |
-| `radius-xs` | `4px` | Keyboard shortcut chips (`kbd`), inline tag tokens, minimap viewport box |
+| `radius-xs` | `4px` | Keyboard shortcut chips `kbd`, inline tag tokens, minimap viewport box |
 | `radius-control` | `6px` | Buttons, inputs, selects, dropdown menu items, small toolbar icons |
 | `radius-node` | `8px` | Graph Node cards, toast notifications |
 | `radius-panel` | `10px` | Floating tool dock, command palette, popovers, edge-label pickers |
-| `radius-modal` | `12px` | Blocking dialogs, Focus Reader sheet, group cluster frames |
+| `radius-modal` | `12px` | Blocking dialogs, Focus Reader sheet, Group frames |
 | `radius-full` | `9999px` | Connection port handles, status indicator dots, pill filter chips, avatar frames |
 
-### Stroke & Divider Tokens
+### Stroke and divider tokens
 | Semantic Token | Weight & Style | Usage Context |
 | :--- | :--- | :--- |
 | `stroke-hairline` | `1px solid` | Default node card frame, inputs, internal dividers, inactive buttons |
 | `stroke-selected` | `2px solid` | Selected node border, active tab underline, hovered draggable edge |
-| `stroke-focus` | `2px solid` + `2px` offset | Keyboard `:focus-visible` ring using `color-focus-ring` (never removed) |
-| `stroke-node-accent-rail` | `4px solid` (left edge) | Structural vertical identity bar on every Node card (in its preset accent) |
-| `stroke-edge-default` | `1.75px` (scales gently with zoom; `min 1.25px` visual floor) | Standard graph connector stroke |
+| `stroke-focus` | `2px solid` + `2px` offset | Keyboard `:focus-visible` ring using `color-focus-ring`. Never remove the ring. |
+| `stroke-node-accent-rail` | `4px solid` on the left edge | Structural vertical identity bar on every Node card in its preset accent |
+| `stroke-edge-custom` | `1.75px`. The stroke scales with zoom to a `1.25px` visual floor. | Standard graph connector stroke |
 | `stroke-edge-active` | `2.75px` | Selected / hovered / path-traced graph connector |
-| `stroke-group-frame` | `1.5px dashed` | Non-nested Group frame boundary (visual only; not an Edge, not ownership) |
+| `stroke-group-frame` | `1.5px dashed` | Non-nested Group frame boundary. The frame is visual only. It is not an Edge and conveys no ownership. |
 
-### Depth & Elevation Strategy
-- **Light Mode (*Layered Drafting Paper*):** Combine subtle **1px borders** with crisp, warm-tinted directional shadows (`rgba(30, 28, 25, ...)` — never pure cold black).
-- **Dark Mode (*Tonal Elevation + Crisp Borders*):** Rely primarily on surface lightness steps (`#151412 → #1C1B18 → #24221E → #2E2B26`) plus legible `1px` borders, paired with tighter ambient shadows to prevent muddy halos.
+### Depth and elevation strategy
+- Light mode uses layered drafting paper styling. Combine subtle `1px` borders with crisp, warm-tinted directional shadows `rgba(30, 28, 25, ...)`. Never use pure cold black.
+- Dark mode uses tonal elevation and crisp borders. Rely on background lightness steps `#151412`, `#1C1B18`, `#24221E`, and `#2E2B26`. Add legible `1px` borders. Use tighter ambient shadows. Tight shadows stop muddy halos.
 
 | Elevation Token | Light Mode Shadow | Dark Mode Shadow | Usage |
 | :--- | :--- | :--- | :--- |
@@ -332,7 +332,7 @@ Crisp drafting-card geometry avoids bubbly/pill-heavy consumer styling while mai
 | `elevation-floating` | `0 4px 14px rgba(30,28,25,0.10), 0 1px 3px rgba(30,28,25,0.08)` | `0 8px 20px rgba(0,0,0,0.45)` | Floating canvas tool dock, minimap, tooltips |
 | `elevation-overlay` | `0 20px 48px rgba(30,28,25,0.22), 0 4px 12px rgba(30,28,25,0.10)` | `0 24px 56px rgba(0,0,0,0.65)` | Command palette, modals, Focus Reader |
 
-*Canvas Dot Grid Spec:* Circular dots `1.25px` diameter every `24px` (`space-canvas-dot-step`) rendered in `color-canvas-dot`. Fade opacity gracefully when zoom `< 35%` to avoid moiré noise.
+Canvas dot grid spec. Dots have `1.25px` diameter and repeat every `24px` at `space-canvas-dot-step`. The grid uses `color-canvas-dot`. Fade dot opacity when zoom drops below `35%`. The fade avoids moiré noise.
 
 ---
 

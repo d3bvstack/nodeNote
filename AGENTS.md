@@ -1,0 +1,99 @@
+# AGENTS.md
+
+Guidance for agents and contributors in this repository. This file is the
+initial version. Update it as the project grows. The agent framework rules
+live in [`.opencode/AGENTS.md`](.opencode/AGENTS.md). This file does not
+restate them.
+
+## What this project is
+
+The project is a minimalist PWA for narrative worldbuilding. One author
+uses it locally. It presents one story world as a graph of Nodes and Edges
+on an infinite Canvas, with an Outline view. Each Node can hold Markdown
+prose. Version 1 has no backend, no accounts, and no sync.
+
+Status. The design is confirmed and frozen. No application code exists
+yet. The development status section in `README.md` lists the next steps.
+
+## Sources of truth
+
+Use these sources in this order.
+
+1. `.agent/spec.md` defines `spec:node-graph@v1`. It holds the goals,
+   invariants, non-goals, and acceptance criteria. Bump the version number
+   on every change. Never edit a versioned section in place.
+2. `.agent/contracts/graph.md` defines `ctr:graph@v1`. It holds the
+   TypeScript data model, the JSON export format, and the `ProjectStore`
+   interface. Treat the contract as read-only. Changing it is a contract
+   change.
+3. `.agent/design-tree.json` holds the confirmed design tree `node-graph`.
+   Each settled decision has a rationale. Nodes use the reference form
+   `design:node-graph/<node-id>`. Do not reopen a settled decision without
+   a reason. Never edit this file by hand. Use
+   `python3 .opencode/scripts/design-tree.py` for every change.
+4. `.agent/glossary.md` defines the canonical terms. Write Node for the
+   graph units. Do not write entity for them. The other terms are Project,
+   Edge, Graph, Status, and Group frame.
+5. `DESIGN.md` is a visual recommendation. It covers tokens, themes,
+   layout, and component anatomy. It already matches the spec. If
+   `DESIGN.md` conflicts with sources 1 to 3, the spec wins. Fix
+   `DESIGN.md` in that case.
+
+`README.md` summarizes the project for people. Keep it consistent with the
+spec.
+
+## Settled decisions
+
+The table lists the settled decisions. Do not change them in passing.
+
+| Decision | Choice | Ref |
+| --- | --- | --- |
+| Platform | Client-side PWA. Works offline. No native app in version 1. | `design:node-graph/dec-004` |
+| Stack | Vanilla TypeScript. No framework. Few runtime dependencies. DOM draws Node cards and the inspector. SVG draws Edges and the background. | `dec-013` |
+| Scale | One author. About 1,000 Nodes stay interactive at 60 frames per second. The design leaves a path to 10,000 Nodes. | `dec-008` |
+| Project unit | One Project is one story world and one Graph. The app holds many Projects. Version 1 has no links between Projects. | `dec-007` |
+| Views | Canvas and Outline. The Timeline view waits for a later version. | `dec-020` |
+| Node types | Hybrid model. A Node has an optional starter preset and free properties and tags. A preset change keeps all properties. | `dec-005` |
+| Edges | Hybrid model. Seeded types are `causes`, `located-in`, `allied-with`, `precedes`, `opposes`, and `mentions`. Users can add custom types. Multiple Edges between the same pair are allowed. | `dec-006` |
+| Prose | Each Node can hold optional Markdown. A `[[Title]]` link to an existing Node creates or updates a `mentions` Edge. A new Node needs explicit confirmation. Deleting link text never deletes an Edge. | `dec-015` |
+| Status | Built-in enum with `canon`, `draft`, and `conflict`. The default is `draft`. Only the author sets Status. Version 1 never detects or suggests Conflict. | `dec-018`, `dec-019` |
+| Canvas | Node positions persist as x and y values. The Canvas pans and zooms without limit. Group frames are visual, non-nested, and not Edges. Auto-layout runs on demand only. | `dec-017` |
+| Persistence | IndexedDB holds the working data. One JSON file per Project is the canonical export and backup format, version 1. Export and import preserve all data. | `dec-014`, `dec-016` |
+
+The design tree holds the full rationale for each decision. The file
+`.agent/decisions.log` holds the architecture decision records.
+
+## Working rules
+
+- Implement against `ctr:graph@v1` as written. If the implementation needs
+  different shapes, stop and report a contract conflict. Do not edit the
+  contract locally. The coordinator owns spec and contract changes. Bump
+  the version number on every change. Run a Tier 2 verifier pass before
+  acceptance of any contract change.
+- Respect the version 1 non-goals. They are accounts, cloud sync,
+  collaboration, the Timeline view, nested groups, links between Projects,
+  semantic continuity checking, and OPFS or File System Access storage as
+  the canonical store. Adding any item on this list is a spec change.
+- Justify every runtime dependency against `dec-013`. Prefer platform APIs
+  and code in this repository.
+- Run typecheck, lint, and the scoped tests for the changed code once a
+  toolchain exists. Report the exact commands and the results. Do not
+  weaken tests. Do not add suppressions to force a pass. No toolchain
+  exists yet.
+- Update the spec and contract when behavior changes. The coordinator does
+  that work. Add glossary terms as they settle. Update `README.md` and
+  `DESIGN.md` where they describe the changed behavior. Record non-obvious
+  trade-offs as one line in `.agent/decisions.log`.
+- Do not commit, push, or rewrite history unless the user asks.
+
+## Next steps
+
+1. Create the PWA shell in vanilla TypeScript. Use dev tooling only. Add
+   no runtime dependencies.
+2. Build the `ctr:graph@v1` data layer. Use IndexedDB for storage. Use one
+   JSON file per Project for export and import. Test graph operations and
+   the export-import round trip.
+3. Add the domain operations. Then build the Canvas and Outline interface
+   from `DESIGN.md`.
+4. Run the acceptance checks from `spec:node-graph@v1`. The checks include
+   a 1,000-Node interaction test and an offline test.

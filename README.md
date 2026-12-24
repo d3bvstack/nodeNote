@@ -6,8 +6,10 @@ lore, and ideas on an infinite canvas. It connects them with typed
 relationships. It holds long-form prose on each Node. It needs no account
 and no backend.
 
-Status. The design is confirmed and frozen. Implementation has not started
-yet. The development status section below lists the next steps.
+Status. The design is confirmed and frozen. A minimal PWA shell is
+scaffolded on branch `pwa-shell-scaffold`. The data layer, domain
+operations, and Canvas/Outline UI are not built yet. The development
+status section below lists the next steps.
 
 ## What it is
 
@@ -101,20 +103,38 @@ governs visual details only.
 
 ## Development status
 
-No application code exists yet. No install or run commands exist yet. The
-next steps are these.
+A minimal PWA shell exists. It includes the Vite/TypeScript toolchain,
+the `ctr:graph@v1` type definitions, an IndexedDB-backed `ProjectStore`
+wrapper, and a bootstrap UI with project create/load actions. The data
+layer, domain operations, and Canvas/Outline UI are still pending.
 
-1. Create the PWA shell in vanilla TypeScript. Wire up the tokens and
-   themes from `DESIGN.md`.
-2. Implement the `ctr:graph@v1` data layer. Add the IndexedDB store. Add
-   JSON export and import. Test graph operations and the export-import
+Run locally:
+
+```sh
+npm install
+npm run dev
+```
+
+Checks:
+
+```sh
+npm run typecheck
+npm run build
+```
+
+Next steps:
+
+1. [x] Create the PWA shell in vanilla TypeScript. Wire up the initial
+   tokens and theme variables from `DESIGN.md`.
+2. [ ] Implement the `ctr:graph@v1` data layer. Add the IndexedDB store.
+   Add JSON export and import. Test graph operations and the export-import
    round trip.
-3. Add the domain operations. They cover Node and Edge editing,
+3. [ ] Add the domain operations. They cover Node and Edge editing,
    wiki-links, Status, Group frames, and undo and redo.
-4. Build the Canvas and Outline interface.
-5. Run the acceptance checks from `spec:node-graph@v1`. The checks include
-   typecheck, lint, tests, a 1,000-Node interaction test, and an offline
-   test.
+4. [ ] Build the Canvas and Outline interface.
+5. [ ] Run the acceptance checks from `spec:node-graph@v1`. The checks
+   include typecheck, lint, tests, a 1,000-Node interaction test, and an
+   offline test.
 
 ## License
 

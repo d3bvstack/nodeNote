@@ -336,102 +336,102 @@ Canvas dot grid spec. Dots have `1.25px` diameter and repeat every `24px` at `sp
 
 ---
 
-## 6. Core Component Specifications
+## 6. Core component specifications
 
-### 6.1 Node Card (Canvas Node)
-Each Node's header chrome, badge, left rail, and optional preview adapt to its preset type (if any) while preserving a unified visual grid (`min-width: 220px`, `default-width: 264px`, `max-width: 360px` resizable horizontally). Preset type is a label only — all properties, tags, prose, Status, and Edges are preserved when it changes.
+### 6.1 Node card for the canvas
+Each Node's header chrome, badge, left rail, and optional preview adapt to its preset type when the author sets one. The unified visual grid stays constant. The grid measures `min-width: 220px`, `default-width: 264px`, and `max-width: 360px`, and resizes horizontally. Preset type is a label only. All properties, tags, prose, Status, and Edges stay intact when the preset changes.
 
-**Anatomy:**
-1. **Left Identity Rail:** `4px` full-height vertical strip colored with the Node's `--color-node-*` preset token (neutral token for custom/no preset).
-2. **Header Row (`min-height: 32px`):** Preset badge (`icon` + short label inside `--color-node-*-soft` with `--color-node-*` text; generic badge when no preset), optional mono ID (`CH-014`) on hover/wide view, and compact Status icon dot (shown for `Draft`/`Conflict`—keep `Canon` clean/uncluttered).
-3. **Title Slot:** `type-node-title` (`Literata 15px / 600`), wraps up to 2 lines (expandable when selected).
-4. **Adaptive Body Slot (Preset Preview):**
-   - Generic preview drawn only from data the author actually set: up to 3 free-property tags shown as chips, plus a 2–3 line clamped excerpt of the Markdown body when present.
-   - Presets may suggest a preview emphasis (e.g. Character: trait tags; Scene: prose excerpt; Lore: definition excerpt; Note: markdown bullets) but never impose required schema fields — absent properties simply render nothing extra.
+**Anatomy.**
+1. **Left Identity Rail.** The rail is a `4px` full-height vertical strip. Its color comes from the Node's `--color-node-*` preset token. A custom or preset-free Node uses the neutral token.
+2. **Header Row `min-height: 32px`.** Preset badge `icon` + short label inside `--color-node-*-soft` with `--color-node-*` text; generic badge when no preset, optional mono ID `CH-014` on hover/wide view, and compact Status icon dot shown for `Draft`/`Conflict`. Keep `Canon` clean/uncluttered.
+3. **Title Slot.** The title uses `type-node-title` at Literata 15px and weight 600. It wraps up to 2 lines. It expands when selected.
+4. **Adaptive Body Slot Preset Preview.**
+   - Draw the preview only from data the author set. Show up to 3 free-property tags as chips. Show a 2 to 3 line clamped excerpt of the Markdown body when present.
+   - Presets may suggest a preview emphasis. Examples include trait tags for Character, a prose excerpt for Scene, a definition excerpt for Lore, and Markdown bullets for Note. Presets never impose required schema fields. Absent properties render nothing extra.
    - No preset may hide, rename, or drop free properties the author added under a different preset.
-5. **Footer Slot (optional):** Inbound/outbound Edge counter (`← 3 · 2 →`) + `Conflict` Status pill only when the author has set Status to `Conflict`.
-6. **Connection Ports:** Top, Right, Bottom, Left circular anchor handles positioned centered on card boundaries.
+5. **Footer Slot optional.** Inbound and outbound Edge counter + `Conflict` Status pill only when the author has set Status to `Conflict`.
+6. **Connection Ports.** Top, Right, Bottom, Left circular anchor handles positioned centered on card boundaries.
 
-**Interactive States:**
-- **Default:** `color-surface-card`, `1px solid color-border-default`, `elevation-node`.
-- **Hover:** Border shifts to `color-border-strong`; port handles fade in cleanly from subtle micro-dots to crisp interactive targets.
-- **Selected:** `2px solid color-action-primary` outline, header background shifts subtly to `color-surface-selected`, connected edges elevate to `stroke-edge-active`, unconnected distant nodes dim softly (`opacity: 0.45`) only when *Path Trace / Focus* mode is toggled.
-- **Dragging:** `elevation-node-drag`, subtle `scale(1.02)` (disabled under `prefers-reduced-motion`), cursor `grabbing`, snap guide lines rendered in `color-action-primary` (`1px dashed`).
-- **Focus-Visible (Keyboard):** `2px solid color-focus-ring` with `3px` offset outside the selection border.
-- **Conflict (author-set Status):** `1.5px solid color-status-error` border + subtle `color-status-error-soft` footer strip with the `Conflict` label. Status is set only by the author — no state in this design may be triggered by automatic continuity detection, which does not exist in v1.
+**Interactive States.**
+- **Default.** `color-surface-card`, `1px solid color-border-default`, `elevation-node`.
+- **Hover.** Border shifts to `color-border-strong`; port handles fade in from subtle micro-dots to crisp interactive targets.
+- **Selected.** `2px solid color-action-primary` outline, header background shifts subtly to `color-surface-selected`, connected edges elevate to `stroke-edge-active`, unconnected distant nodes dim `opacity: 0.45` only when *Path Trace / Focus* mode is toggled.
+- **Dragging.** `elevation-node-drag`, subtle `scale(1.02)` disabled under `prefers-reduced-motion`, cursor `grabbing`, snap guide lines rendered in `color-action-primary` `1px dashed`.
+- **Focus-Visible Keyboard.** `2px solid color-focus-ring` with `3px` offset outside the selection border.
+- **Conflict author-set Status.** `1.5px solid color-status-error` border + subtle `color-status-error-soft` footer strip with the `Conflict` label. Status is set only by the author. No state in this design may be triggered by automatic continuity detection, which does not exist in v1.
 
-**Accessibility & Target Sizing:**
-- Implement canvas nodes as navigable keyboard elements (`role="article"` or `role="group"` inside a `role="region" aria-label="Narrative graph canvas"` with roving `tabindex`).
-- `Enter` opens the node in the Inspector; `Space` toggles multi-selection; `Arrow` keys nudge selected node (`Shift + Arrow` moves by `4×` step); `C` enters quick-connect mode to link nodes strictly via keyboard.
+**Accessibility & Target Sizing.**
+- Implement canvas nodes as navigable keyboard elements `role="article"` or `role="group"` inside a `role="region" aria-label="Narrative graph canvas"` with roving `tabindex`.
+- `Enter` opens the node in the Inspector; `Space` toggles multi-selection; `Arrow` keys nudge selected node `Shift + Arrow` moves by `4×` step; `C` enters quick-connect mode to link nodes by keyboard.
 - Announce creation, deletion, and link events to screen readers via a polite `aria-live="polite"` status region.
 
-### 6.2 Graph Edges (Typed Interconnections)
-Edges communicate *why* two Nodes relate—using **smooth cubic Bézier curves** (default) or **rounded orthogonal step paths** (toggleable for strict act diagrams). Edge types are the seeded set in `ctr:graph@v1` plus user-defined types; user-defined types use the generic Custom style with their own text label.
+### 6.2 Typed graph edges
+Edges communicate why two Nodes relate. The default path is a smooth cubic Bézier curve. Users can switch to a rounded orthogonal step path for strict act diagrams. Edge types come from the seeded set in `ctr:graph@v1`, plus user-defined types. User-defined types use the generic Custom style with their own text label.
 
-**Semantic Edge Grammar (Color + Dash + Terminal Marker):**
+**Semantic Edge Grammar Color + Dash + Terminal Marker.**
 | Relationship Type | Stroke Color Token | Line Pattern | Arrowhead / Marker | Example Verb Label |
 | :--- | :--- | :--- | :--- | :--- |
-| **Causes** | `color-edge-causes` | Solid `2px` | Filled directional triangle | *causes*, *triggers*, *prevents* |
-| **Located in** | `color-edge-located-in` | Solid `1.75px` | Small filled dot or open chevron | *located in* |
-| **Allied with** | `color-edge-allied-with` | Solid `1.75px` | Open chevron (both ends) | *allied with* |
-| **Precedes** | `color-edge-precedes` | Dashed `6px 4px` | Open directional arrow | *precedes* |
-| **Opposes** | `color-edge-opposes` | Solid `2px` with center cross/diamond marker | Opposing double arrows (`↔`) | *opposes*, *betrays*, *contradicts* |
-| **Mentions** | `color-edge-mentions` | Dotted `2px 4px` | Small circle terminal | *mentions*, *relates to* |
-| **Custom (user-defined)** | `color-edge-custom` | Solid `1.75px` | Small filled dot or open chevron | *author's label* |
+| Causes | `color-edge-causes` | Solid `2px` | Filled directional triangle | *causes*, *triggers*, *prevents* |
+| Located in | `color-edge-located-in` | Solid `1.75px` | Small filled dot or open chevron | *located in* |
+| Allied with | `color-edge-allied-with` | Solid `1.75px` | Open chevron both ends | *allied with* |
+| Precedes | `color-edge-precedes` | Dashed `6px 4px` | Open directional arrow | *precedes* |
+| Opposes | `color-edge-opposes` | Solid `2px` with center cross/diamond marker | Opposing double arrows `↔` | *opposes*, *betrays*, *contradicts* |
+| Mentions | `color-edge-mentions` | Dotted `2px 4px` | Small circle terminal | *mentions*, *relates to* |
+| Custom user-defined | `color-edge-custom` | Solid `1.75px` | Small filled dot or open chevron | *author's label* |
 
-**Edge Label Pill:** Positioned at curve midpoint (`t = 0.5`). Uses `color-surface-card` fill, `1px solid color-border-subtle`, `radius-xs`, `type-caption`, `color-text-secondary`. Padding: `2px 8px`. Never renders raw text floating unboxed over intersecting lines.
+**Edge Label Pill.** Positioned at curve midpoint `t = 0.5`. Uses `color-surface-card` fill, `1px solid color-border-subtle`, `radius-xs`, `type-caption`, `color-text-secondary`. Padding: `2px 8px`. Never renders raw text floating unboxed over intersecting lines.
 
-**Hit Target & Accessibility:**
-- Render an invisible **`16px`-wide** transparent stroke beneath every visual edge (`≥ 16px` pointer tolerance; keyboard selection via Tab/Arrow traversal inside a node's Inspector *Connections* list as the primary accessible edge editor).
-- Selected edge boosts to `stroke-edge-active` (`2.75px`) with an inline mini-toolbar anchored near the midpoint for *Edit label*, *Change type*, *Reverse direction*, or *Delete*.
+**Hit Target & Accessibility.**
+- Render an invisible `16px`-wide** transparent stroke beneath every visual edge `≥ 16px` pointer tolerance; keyboard selection via Tab/Arrow traversal inside a node's Inspector *Connections* list as the primary accessible edge editor.
+- Selected edge boosts to `stroke-edge-active` `2.75px` with an inline mini-toolbar anchored near the midpoint for *Edit label*, *Change type*, *Reverse direction*, or *Delete*.
 
-### 6.3 Connection Port Handles
-- **Resting Visual Size:** `8px` circle (dot) when node is unselected; expands to `12px` filled `color-surface-card` with `2px solid color-action-primary` on hover/wiring.
-- **Invisible Interactive Hit Area:** `28×28px` centered on desktop pointer (`≥ 24×24px` WCAG 2.2 minimum target size); `44×44px` on touch/tablet devices.
-- **Valid Drop Feedback:** During drag-to-connect, compatible target ports pulse gently and display an outer `4px` halo in `color-action-primary-soft`. Invalid self-loops show an error-tinted cursor hint (multiple Edges between the same pair are allowed) + explanatory tooltip (never silent failure).
+### 6.3 Connection port handles
+- **Resting Visual Size.** `8px` circle dot when node is unselected; expands to `12px` filled `color-surface-card` with `2px solid color-action-primary` on hover/wiring.
+- **Invisible Interactive Hit Area.** `28×28px` centered on desktop pointer `≥ 24×24px` WCAG 2.2 minimum target size; `44×44px` on touch/tablet devices.
+- **Valid Drop Feedback.** During drag-to-connect, compatible target ports pulse and display an outer `4px` halo in `color-action-primary-soft`. Invalid self-loops show an error-tinted cursor hint and an explanatory tooltip. The system never fails silently here. Multiple Edges between the same pair are allowed.
 
-### 6.4 Right Inspector Drawer & Structured Field Editor
-- **Header:** Preset picker (starter presets or a custom label, or none) that re-labels the Node only — properties, tags, prose, Status, and Edges are always preserved, with no field-loss warning. Title input (`type-title-md`, borderless hover-reveal in `Literata`), and `Canon / Draft / Conflict` author-set Status segmented selector.
-- **Tab Strip:** `Details` (Markdown prose + free properties/tags), `Links` (inbound/outbound Edge list incl. backlinks, categorized by Edge type, with jump-to-canvas action and keyboard `+ Add link`). No History/revision-snapshot tab in v1 (undo/redo covers edit recovery).
-- **Rich Prose Editor:** Clean editorial surface using `type-prose`, supports inline `[[` autocomplete: picking an existing Node creates/updates a `mentions` Edge; an unresolved title creates a Node only on explicit confirm. Deleting link text never auto-deletes an Edge.
-- **Accessibility:** `role="complementary" aria-label="Node inspector"`; closing returns focus directly to the triggering canvas node.
+### 6.4 Right inspector drawer and structured field editor
+- **Header.** Preset picker starter presets or a custom label, or none that re-labels the Node only. Properties, tags, prose, Status, and Edges are always preserved, with no field-loss warning. Title input `type-title-md`, borderless hover-reveal in `Literata`, and `Canon / Draft / Conflict` author-set Status segmented selector.
+- **Tab Strip.** `Details` Markdown prose + free properties/tags, `Links` inbound/outbound Edge list incl. Backlinks, categorized by Edge type, with jump-to-canvas action and keyboard `+ Add link`. No History/revision-snapshot tab in v1 undo/redo covers edit recovery.
+- **Rich Prose Editor.** Clean editorial surface using `type-prose`, supports inline `[[` autocomplete: picking an existing Node creates/updates a `mentions` Edge; an unresolved title creates a Node only on explicit confirm. Deleting link text never auto-deletes an Edge.
+- **Accessibility.** `role="complementary" aria-label="Node inspector"`; closing returns focus directly to the triggering canvas node.
 
-### 6.5 Buttons & Controls
-Minimum height **`32px`** (compact chrome toolbar with `4px` vertical hit padding where needed, always ensuring **`≥ 24×24px` pointer / `≥ 44×44px` touch** target), standard CTA height **`36px`**, generous modal CTA **`40px`**.
+### 6.5 Buttons and controls
+Buttons have a minimum height of `32px`. Compact chrome toolbars add `4px` vertical hit padding where needed. Pointer targets stay at or above `24×24px`. Touch targets stay at or above `44×44px`. Standard buttons are `36px` high. Modal buttons are `40px` high.
 
 | Variant | Default Surface / Border / Text | Hover | Active / Pressed | Disabled |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary** | `color-action-primary` / none / `color-text-on-accent` | `color-action-primary-hover` | `color-action-primary-active` | `color-surface-subtle` / `1px dashed color-border-default` / `color-text-tertiary` |
-| **Secondary** | `color-surface-card` / `1px solid color-border-default` / `color-text-primary` | `color-surface-hover` / `color-border-strong` | `color-surface-selected` | Same dashed disabled shell |
-| **Ghost / Tool** | `transparent` / none / `color-text-secondary` | `color-surface-hover` / `color-text-primary` | `color-action-primary-soft` / `color-action-primary-text` | `color-text-tertiary` (`cursor: not-allowed`) |
-| **Destructive** | `color-status-error` / none / `color-text-on-danger` | `#821D20` (light) / `#F5A8AA` (dark) | Darkened/saturated step | Same dashed disabled shell |
+| Primary | `color-action-primary` / none / `color-text-on-accent` | `color-action-primary-hover` | `color-action-primary-active` | `color-surface-subtle` / `1px dashed color-border-default` / `color-text-tertiary` |
+| Secondary | `color-surface-card` / `1px solid color-border-default` / `color-text-primary` | `color-surface-hover` / `color-border-strong` | `color-surface-selected` | Same dashed disabled shell |
+| Ghost / Tool | `transparent` / none / `color-text-secondary` | `color-surface-hover` / `color-text-primary` | `color-action-primary-soft` / `color-action-primary-text` | `color-text-tertiary` `cursor: not-allowed` |
+| Destructive | `color-status-error` / none / `color-text-on-danger` | `#821D20` light / `#F5A8AA` dark | Darkened/saturated step | Same dashed disabled shell |
 
-- Every icon-only button requires a descriptive `aria-label` AND a delayed keyboard/hover tooltip displaying the action + shortcut (e.g., `Fit graph to view (Shift + 1)`).
-- Touch breakpoints enforce a minimum **`44×44px`** clickable area for all toolbar icons, filters, and form actions.
+- Every icon-only button needs a descriptive `aria-label`. It also needs a delayed keyboard or hover tooltip. The tooltip shows the action and shortcut. Example text is Fit graph to view with `Shift + 1`.
+- Touch breakpoints enforce a minimum `44×44px` clickable area for all toolbar icons, filters, and form actions.
 
-### 6.6 Inputs, Selects & Tag Tokens
-- **Height & Padding:** `36px` default height (`space-inline-md` horizontal padding); `radius-control` (`6px`).
-- **States:**
-  - *Default:* `color-surface-card`, `1px solid color-border-default`, placeholder in `color-text-tertiary` (`≥ 5.3:1` contrast).
+### 6.6 Inputs, selects, and tag tokens
+- **Height & Padding.** `36px` default height `space-inline-md` horizontal padding; `radius-control` `6px`.
+- **States.**
+  - *Default:* `color-surface-card`, `1px solid color-border-default`, placeholder in `color-text-tertiary` `≥ 5.3:1` contrast.
   - *Hover:* Border darkens to `color-border-strong`.
   - *Focus-Visible:* `2px solid color-focus-ring` with `1px` inset or `2px` offset.
-  - *Error:* `1.5px solid color-status-error` border + inline error caption below field paired with alert icon (`aria-invalid="true"`, `aria-describedby` pointing to message ID).
-- **Tag / Multi-Select Tokens:** Inline removable chips (`radius-xs`, `height: 22px`, `color-surface-subtle` fill, `1px solid color-border-default`, `type-caption`) with dedicated `×` button (`aria-label="Remove tag [name]"`).
+  - *Error:* `1.5px solid color-status-error` border + inline error caption below field paired with alert icon `aria-invalid="true"`, `aria-describedby` pointing to message ID.
+- **Tag / Multi-Select Tokens.** Inline removable chips `radius-xs`, `height: 22px`, `color-surface-subtle` fill, `1px solid color-border-default`, `type-caption` with dedicated `×` button `aria-label="Remove tag [name]"`.
 
-### 6.7 Floating Canvas Dock & Minimap
-- **Floating Bottom-Center Dock:** `color-surface-elevated`, `1px solid color-border-default`, `elevation-floating`, `radius-panel`, `padding: 6px`. Houses *Select (`V`)*, *Pan (`H`)*, *New Node (`N`)* preset picker, *Connect (`C`)*, *Group Frame (`G`)*, and *Auto-Layout* trigger. Active tool uses `color-action-primary-soft` + `color-action-primary-text` + bold indicator dot (`aria-pressed="true"`).
-- **Zoom & Minimap Cluster (Bottom-Right):** Collapsible `180×120px` mini-map (`color-surface-elevated`, nodes plotted as crisp preset-colored micro-rects, viewport frame in `1.5px solid color-action-primary`). Direct zoom controls below: `–` | `100%` (tabular mono, click resets to `100%`) | `+` | `Fit` (`Shift + 1`).
+### 6.7 Floating canvas dock and minimap
+- **Floating Bottom-Center Dock.** Use `color-surface-elevated`, `1px solid color-border-default`, `elevation-floating`, and `radius-panel`, with `padding: 6px`. The dock houses Select `V`, Pan `H`, New Node `N`, Connect `C`, Group Frame `G`, and an Auto-Layout trigger. New Node opens the preset picker. The active tool uses `color-action-primary-soft` and `color-action-primary-text` and a bold indicator dot. Set `aria-pressed="true"` on the active tool.
+- **Zoom & Minimap Cluster Bottom-Right.** The minimap is a collapsible `180×120px` view in `color-surface-elevated`. It plots Nodes as crisp preset-colored micro-rects. A `1.5px solid color-action-primary` frame marks the viewport. Zoom controls sit below the minimap. The minus button lowers zoom. The percentage button shows `100%` in tabular mono type. Clicking it resets zoom to `100%`. The plus button raises zoom. Fit fits the graph to the view with `Shift + 1`.
 
-### 6.8 Command Palette (`⌘K` / `Ctrl+K`) & System Alerts
-- **Command Palette:** Centered elevated dialog (`width: 560px`, `max-width: calc(100vw - 32px)`, `radius-panel`, `elevation-overlay`). Instant fuzzy search across node titles, prose excerpts, tags, Node creation shortcuts (`> New Node`), and link creation (`> Link A → B`). Full `ArrowUp/Down`, `Enter`, `Escape` navigation with `role="combobox"` / `role="listbox"`.
-- **System Alerts:** Inline banner or dismissible toast (`radius-node`, `4px` left accent border in semantic status token + soft fill + crisp icon + concise action button such as `Jump to node`). Alerts cover system events only (e.g. export complete, import failed) — never auto-dismiss import/export errors (`role="alert"` for errors, `role="status"` for confirmations). There are no automatic continuity alerts in v1; `Conflict` Status is author-set and displayed, never detected.
+### 6.8 Command palette and system alerts
+- **Command Palette.** Use a centered elevated dialog at `width: 560px` and at most `calc(100vw - 32px)` wide. Use `radius-panel` and `elevation-overlay`. Search covers node titles, prose excerpts, tags, and Node creation shortcuts such as `> New Node`. It also covers link creation with a Link command. Navigation uses `ArrowUp`, `ArrowDown`, `Enter`, and `Escape`. Set `role="combobox"` and `role="listbox"` on the dialog parts.
+- **System Alerts.** Use an inline banner or a dismissible toast with the `radius-node` radius. Give it a `4px` left accent border in the semantic status token, a soft fill, and a crisp icon. Add a concise action button such as Jump to node. Alerts cover system events only. Examples are export complete and import failed. Never auto-dismiss import or export errors. Use `role="alert"` for errors and `role="status"` for confirmations. Version 1 has no automatic continuity alerts. Conflict Status is author-set and displayed. The system never detects it.
 
 ---
 
-## 7. Motion & Interaction
+## 7. Motion and interaction
 
-### Duration & Easing Tokens
-Motion is crisp, paper-like, and damped—never bouncy or sluggish.
+### Duration and easing tokens
+Motion is crisp, paper-like, and damped. Never bouncy or sluggish.
 
 | Token | Value | Purpose |
 | :--- | :--- | :--- |
@@ -443,47 +443,47 @@ Motion is crisp, paper-like, and damped—never bouncy or sluggish.
 | `ease-enter` | `cubic-bezier(0, 0, 0.2, 1)` | Popovers, command palette, newly spawned node scale-in |
 | `ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Dismissing modals, toasts, closing overlays |
 
-### Interaction Physics & State Choreography
-- **Spawning a Node:** Appears centered under cursor/viewport at `opacity: 0, scale: 0.96` → settles to `1, 1` over `duration-fast` (`ease-enter`), immediately focusing its title field for zero-friction typing.
-- **Live Edge Wiring:** Rubber-band Bézier curve tracks pointer at `60fps` (`transform`/SVG path update with zero transition lag). Upon drop, stroke gently settles from `2.5px` dashed preview to its typed resting solid/dashed grammar over `duration-fast`.
-- **Focus / Path Trace Dimming:** When tracing `causes`-edge paths from a selected Node, unrelated nodes/edges transition opacity smoothly over `duration-fast` (`ease-standard`) while the active subgraph remains crisp at `100%`.
-- **Auto-Layout & Fit-to-View:** Interpolate node coordinates and camera transform simultaneously (`duration-layout`, `ease-standard`) so users preserve spatial memory of where nodes moved.
-- **Scroll/Pan Wheel Performance:** Disable hover/tooltip triggers and shadow re-rasterization transitions during active high-velocity panning/zooming.
+### Interaction physics and state choreography
+- **Spawning a Node.** The Node appears centered under the cursor or viewport at `opacity: 0, scale: 0.96`. It settles to `1, 1` over `duration-fast` with `ease-enter`. The app focuses its title field at once. The author can type without a click.
+- **Live Edge Wiring.** A rubber-band Bézier curve tracks the pointer at 60 frames per second. The curve updates the transform or SVG path with no transition lag. On drop, the stroke settles from a `2.5px` dashed preview to its typed resting style over `duration-fast`.
+- **Focus / Path Trace Dimming.** Trace `causes`-edge paths from a selected Node. Unrelated Nodes and Edges transition opacity over `duration-fast` with `ease-standard`. The active subgraph stays at `100%` opacity.
+- **Auto-Layout & Fit-to-View.** Interpolate node coordinates and the camera transform together over `duration-layout` with `ease-standard`. Users keep spatial memory of where nodes moved.
+- **Scroll/Pan Wheel Performance.** Disable hover/tooltip triggers and shadow re-rasterization transitions during active high-velocity panning/zooming.
 
-### Reduced Motion Compliance (`prefers-reduced-motion: reduce`)
+### Reduced motion compliance
 - Suppress all camera fly-to animations, node drag spring scaling, port pulsing halos, and layout sliding interpolations.
-- Replace movement transitions with instant state switches or restrained opacity cross-fades (`≤ 80ms`).
+- Replace movement transitions with instant state switches or restrained opacity cross-fades `≤ 80ms`.
 - Ensure focus rings, selection highlights, and edge-type changes remain immediately legible without animation.
 
 ---
 
-## 8. Iconography, Imagery & Do/Don't Guardrails
+## 8. Iconography, imagery, and do and don't guardrails
 
-### Iconography System
-- **Style:** Unified monoline outline icon family (e.g., *Lucide* or *Phosphor Regular*) on a strict **`24×24px`** grid, **`1.75px`** stroke weight, round caps and joins (`stroke-linecap="round"`, `stroke-linejoin="round"`).
-- **Sizing Tokens:** `14px` (inline inside compact badges/ports), `16px` (default buttons, inputs, rail rows), `20px` (top header, floating tool dock), `24px` (empty-state illustrations).
-- **Preset Glyph Mapping (pair with accent color; custom/no preset uses the generic glyph):**
-  - **Custom / no preset:** `circle-dot` (generic Node glyph; always paired with the author's text label)
-  - **Character:** `user-round` (person silhouette)
-  - **Scene / Chapter:** `clapperboard` or `book-open` (preferred literary default: `book-open`)
-  - **Location:** `map-pin`
-  - **Event / Plot Beat:** `milestone` or `diamond` (preferred: `diamond` / `flag`)
-  - **Lore / Concept:** `sparkles` or `scroll-text` (preferred archival default: `scroll-text`)
-  - **Note / Fragment:** `sticky-note` / `file-text` (preferred: `file-text`)
-- **Status Icon Mapping:** `check-circle-2` (Canon/Success), `alert-triangle` (Draft/Warning), `alert-octagon` (Conflict/Error), `info` (Reference/Info).
+### Iconography system
+- **Style.** Use a unified monoline outline icon family such as Lucide or Phosphor Regular. Draw icons on a `24×24px` grid. Use a `1.75px` stroke weight. Use round caps and joins through `stroke-linecap="round"` and `stroke-linejoin="round"`.
+- **Sizing Tokens.** `14px` inline inside compact badges/ports, `16px` default buttons, inputs, rail rows, `20px` top header, floating tool dock, `24px` empty-state illustrations.
+- **Preset Glyph Mapping pair with accent color; custom/no preset uses the generic glyph.**
+  - **Custom / no preset.** `circle-dot` generic Node glyph; always paired with the author's text label
+  - **Character.** `user-round` person silhouette
+  - **Scene / Chapter.** `clapperboard` or `book-open` preferred literary default: `book-open`
+  - **Location.** `map-pin`
+  - **Event / Plot Beat.** `milestone` or `diamond` preferred: `diamond` / `flag`
+  - **Lore / Concept.** `sparkles` or `scroll-text` preferred archival default: `scroll-text`
+  - **Note / Fragment.** `sticky-note` / `file-text` preferred: `file-text`
+- **Status Icon Mapping.** `check-circle-2` Canon/Success, `alert-triangle` Draft/Warning, `alert-octagon` Conflict/Error, `info` Reference/Info.
 
-### Imagery & Visual Media Direction
-- **Empty States:** Restrained archival drafting-line SVG spot illustrations using `color-border-default` and a single `color-action-primary` highlight (no multi-color cartoonish characters). Keep copy direct with one primary CTA (e.g., *"Create your first node (`N`)"*).
+### Imagery and visual media direction
+- **Empty States.** Use restrained archival drafting-line SVG spot illustrations. Use `color-border-default` and one `color-action-primary` highlight. Do not use multi-color cartoonish characters. Keep copy direct. Use one primary call to action. Example copy is Create your first node, with shortcut `N`.
 
-### Do / Don't Guardrails
+### Do and don't guardrails
 
 | DO | DON'T |
 | :--- | :--- |
 | **DO** pair every preset color with its dedicated icon glyph and text badge. | **DON'T** communicate Character vs. Scene presets, or Canon vs. Conflict Status, using color dots or tinted borders alone. |
-| **DO** use `Literata` exclusively for authored story content (titles, excerpts, prose) and `IBM Plex Sans`/`Mono` for tool chrome & IDs. | **DON'T** mix decorative serif typography into buttons, table headers, zoom controls, or form error messages. |
-| **DO** keep node cards compact and scannable on the canvas via Zoom LOD truncation; push full forms into the Inspector. | **DON'T** dump 10+ editable form inputs directly onto every resting canvas card—it destroys macro comprehension. |
+| **DO** use `Literata` for authored story content titles, excerpts, prose and `IBM Plex Sans`/`Mono` for tool chrome & IDs. | **DON'T** mix decorative serif typography into buttons, table headers, zoom controls, or form error messages. |
+| **DO** keep node cards compact and scannable on the canvas via zoom level-of-detail truncation; push full forms into the Inspector. | **DON'T** dump 10+ editable form inputs directly onto every resting canvas card. It destroys macro comprehension. |
 | **DO** enclose edge verb labels inside `color-surface-card` pills with hairline borders so text stays crisp over overlapping lines. | **DON'T** float bare edge text directly on the canvas dot grid or intersecting connector strokes. |
-| **DO** preserve `≥ 3:1` contrast on unselected node borders, input frames, focus rings, and connector strokes in **both** light and dark themes. | **DON'T** use faint pastel borders, low-contrast `#A0A0A0` placeholders, or glowing neon edges on dark mode. |
-| **DO** honor `prefers-reduced-motion` and keep keyboard navigation (`Tab`, `Arrow`, `C`, `⌘K`) first-class for every graph mutation. | **DON'T** trap graph authoring exclusively inside pointer drag-and-drop gestures without inspector/keyboard equivalents. |
-| **DO** reserve `color-surface-elevated` and heavy shadows strictly for floating docks, popovers, command palettes, and modals. | **DON'T** apply deep modal shadows or heavy gradients to static resting node cards or sidebars. |
-| **DO** consume semantic tokens (`--color-action-primary`, `--color-surface-card`) across every component specification. | **DON'T** hardcode raw hex values or appearance names (`blue-600`, `warm-gray-2`) inside component specs. |
+| **DO** preserve `≥ 3:1` contrast on unselected node borders, input frames, focus rings, and connector strokes in both light and dark themes. | **DON'T** use faint pastel borders, low-contrast `#A0A0A0` placeholders, or glowing neon edges on dark mode. |
+| **DO** honor `prefers-reduced-motion` and keep keyboard navigation `Tab`, `Arrow`, `C`, `⌘K` first-class for every graph mutation. | **DON'T** trap graph authoring only inside pointer drag-and-drop gestures without Inspector or keyboard equivalents. |
+| **DO** reserve `color-surface-elevated` and heavy shadows only for floating docks, popovers, command palettes, and modals. | **DON'T** apply deep modal shadows or heavy gradients to static resting node cards or sidebars. |
+| **DO** consume semantic tokens `--color-action-primary`, `--color-surface-card` across every component specification. | **DON'T** hardcode raw hex values or appearance names `blue-600`, `warm-gray-2` inside component specs. |

@@ -1,69 +1,69 @@
-# DESIGN.md — Narrative Graph & Structured Note-Taking Application
+# DESIGN.md: narrative graph and structured note-taking application
 
-> **Alignment:** This is a visual-design recommendation aligned to `spec:node-graph@v1` and `ctr:graph@v1` (confirmed tree `node-graph`). Where older assumptions conflicted with the spec, the conflicting parts were removed. The spec governs; this file governs visual tokens, layout, and component anatomy only.
+> **Alignment.** This is a visual-design recommendation aligned to `spec:node-graph@v1` and `ctr:graph@v1` and the confirmed tree `node-graph`. Where older assumptions conflicted with the spec, the conflicting parts were removed. The spec governs. This file governs visual tokens, layout, and component anatomy only.
 
-## 1. System Overview & Aesthetic Direction
+## 1. System overview and aesthetic direction
 
-### Product Context
-A local-first PWA workspace for structured note-taking, worldbuilding, and narrative architecture, presenting one **Project** (one story world) as a **Graph** on an infinite **Canvas** plus an **Outline** view. Users create **Nodes** with an optional preset type (Character, Scene, Location, Event, Lore, Note are starter presets, not fixed taxonomy), free properties/tags, and optional Markdown prose, and weave **typed Edges** — seeded types plus user-defined types, directed by default — to comprehend complex story systems at a glance. Every Node carries an author-set Canon/Draft/Conflict **Status**; the system never detects or suggests Conflict in v1.
+### Product context
+A local-first Progressive Web App workspace. This document calls the app a PWA. It supports structured note-taking, worldbuilding, and narrative architecture. It presents one Project. One Project is one story world. One Graph belongs to the Project and appears on an infinite Canvas. The app also provides an Outline view. Users create Nodes. A Node has an optional preset type. The starter presets are Character, Scene, Location, Event, Lore, and Note. Presets are labels and not a fixed taxonomy. A Node also has free properties, tags, and optional Markdown prose. Users connect Nodes with typed Edges. Seeded Edge types exist. Users can add custom types. Edges are directed by default. The goal is comprehension of complex story systems at a glance. Every Node carries an author-set Status of Canon, Draft, or Conflict. The system never detects or suggests Conflict in version 1.
 
-### Stated Assumptions
+### Stated assumptions
 Because the brief omits platform, theming, and brand name details, this specification establishes the following production defaults:
-- **Primary Platform:** Client-side PWA web application (fully offline/local-first per spec; no backend, accounts, or sync in v1). Layout guidance below is desktop-first for authoring (`≥ 1024px` optimized for infinite canvas authoring). Tablet (`768px–1023px`) supports panning, inspection, and touch triage; mobile (`< 768px`) defaults to the Outline view for quick capture and reading rather than full graph manipulation.
-- **Theme Strategy:** Dual-theme system—**Warm Parchment (Light, default)** for daylight writing and outlining, and **Archival Obsidian (Dark)** for extended low-light sessions. Both themes share identical semantic token names and meet WCAG 2.2 AA contrast thresholds.
-- **Information Density:** Dual-density architecture. The **infinite canvas** favors calm, breathable spatial separation for macro comprehension; the **inspector drawer, outliner, and field editors** use compact-to-balanced utility density for rapid structured editing.
-- **Brand Tone:** Calm, archival, literary, and analytical—built for long-form cognitive focus rather than gamified novelty.
+- **Primary Platform.** The app is a client-side PWA web application. It works offline and local-first per the spec. It has no backend, accounts, or sync in version 1. Layout guidance below is desktop-first for authoring at `1024px` and wider. That size optimizes the infinite canvas. Tablet sizes from `768px to 1023px` support panning, inspection, and touch triage. Mobile sizes below `768px` default to the Outline view for quick capture and reading. Full graph manipulation stays on larger screens.
+- **Theme Strategy.** The theme system has two modes. Warm Parchment is the light default and suits daylight writing and outlining. Archival Obsidian is the dark mode and suits extended low-light sessions. Both modes use identical semantic token names. Both modes meet Web Content Accessibility Guidelines 2.2 level AA contrast thresholds. This document uses the short name WCAG after this sentence.
+- **Information Density.** Dual-density architecture. The **infinite canvas** favors calm, breathable spatial separation for macro comprehension; the **inspector drawer, outliner, and field editors** use compact-to-balanced utility density for rapid structured editing.
+- **Brand Tone.** Calm, archival, literary, and analytical. Built for long-form cognitive focus rather than gamified novelty.
 
-### Aesthetic Thesis: *Editorial Cartography*
-The interface treats story architecture like a modern writer's drafting table layered with linen-bound index cards, fountain-pen inks, and precision cartographic connectors. Warm stone/parchment surfaces prevent clinical glare; a restrained **Prussian Ink Teal** anchors interactive chrome; and muted mineral pigments distinguish preset types without turning the graph into a distracting rainbow.
+### Aesthetic thesis: *Editorial Cartography*
+The interface treats story architecture like a modern writer's drafting table layered with linen-bound index cards, fountain-pen inks, and precision cartographic connectors. Warm stone and parchment backgrounds prevent clinical glare. Prussian Ink Teal anchors interactive chrome. Muted mineral pigments distinguish preset types without turning the graph into a distracting rainbow.
 
-### Design Principles
-1. **Structure Over Ornament:** Every visual shift (rail color, line dash, corner geometry, elevation) must encode narrative structure—node type, link relationship, or selection state. Decorative gradients and drop shadows unrelated to depth hierarchy are prohibited.
-2. **Dual-Channel Semantics:** Preset types, edge types, and Status never rely on color alone. Always pair pigment with a unique iconography glyph, text badge, or stroke style (solid, dashed, dotted, double-ended).
-3. **Calm Macro, Rich Micro:** At zoomed-out graph scales, nodes compress into scannable typographic landmarks with high contrast and zero metadata clutter. As users zoom in or open the Inspector, structured properties, prose excerpts, and Edges unfold progressively.
-4. **Prose-First Legibility:** Narrative titles and story notes live in a screen-tuned editorial serif (`Literata`), clearly separating *authored story content* from *application chrome and metadata* (`IBM Plex Sans` / `IBM Plex Mono`).
-5. **Direct Manipulation with Keyboard Parity:** Every drag-and-drop canvas action (node creation, edge wiring, pan/zoom, grouping, reordering) has an equivalent accessible keyboard shortcut, focus state, and command-palette workflow.
+### Design principles
+1. **Structure Over Ornament.** Every visual shift must encode narrative structure. Shifts include rail color, line dash, corner geometry, and elevation. A shift can encode node type, link relationship, or selection state. Decorative gradients and drop shadows unrelated to depth hierarchy are prohibited.
+2. **Dual-Channel Semantics.** Preset types, edge types, and Status never rely on color alone. Always pair pigment with a unique iconography glyph, text badge, or stroke style such as solid, dashed, dotted, or double-ended.
+3. **Calm Macro, Rich Micro.** At zoomed-out graph scales, nodes compress into scannable typographic landmarks with high contrast and zero metadata clutter. As users zoom in or open the Inspector, structured properties, prose excerpts, and Edges unfold progressively.
+4. **Prose-First Legibility.** Narrative titles and story notes live in a screen-tuned editorial serif `Literata`, separating *authored story content* from *application chrome and metadata* `IBM Plex Sans` / `IBM Plex Mono`.
+5. **Direct Manipulation with Keyboard Parity.** Every drag-and-drop canvas action needs an equivalent accessible keyboard shortcut. The actions include node creation, edge wiring, pan and zoom, grouping, and reordering. Each action also needs a focus state and a command-palette workflow.
 
 ---
 
-## 2. Color System & Token Architecture
+## 2. Color system and token architecture
 
-### Harmony Rationale & Surface Layering
-- **Hue Temperature:** Neutrals carry a subtle warm umber/ochre bias (hue ~`38°–42°`) to reduce eye fatigue during multi-hour writing sessions and unify disparate node-type accents.
-- **Primary Brand Accent:** Deep **Prussian Ink Teal** (`#1B5E63` light / `#68BEC4` dark, hue ~`184°`), chosen as a grounded complementary counterpoint to the warm paper ground—evoking archival ink and blueprints rather than generic SaaS indigo/violet.
-- **Preset Node Accents:** Six low-to-moderate saturation mineral pigments for the starter presets (custom presets reuse the neutral accent) (`terracotta`, `ink teal`, `olive moss`, `burnished amber`, `slate plum`, `raw umber`) tuned to harmonize on both parchment and obsidian while keeping text/icon contrast `≥ 5.8:1` on both tinted badges and card faces.
-- **Status Separation:** The author-set Node Status (`Canon`, `Draft`, `Conflict`) is visually quarantined from preset types via tinted badges, thick status icons, and explicit copy labels. Status is never auto-detected or auto-suggested in v1.
+### Harmony rationale and layer stacking
+- **Hue Temperature.** Neutrals carry a subtle warm umber and ochre bias at hue about `38° to 42°`. The bias reduces eye fatigue during multi-hour writing sessions. It also unifies disparate node-type accents.
+- **Primary Brand Accent.** Deep Prussian Ink Teal is `#1B5E63` in light mode and `#68BEC4` in dark mode, at hue about `184°`. The warm paper ground gives it contrast. It evokes archival ink and blueprints. It avoids generic indigo and violet.
+- **Preset Node Accents.** Six low-to-moderate saturation mineral pigments serve the starter presets. Custom presets reuse the neutral accent. The pigments are `terracotta`, `ink teal`, `olive moss`, `burnished amber`, `slate plum`, and `raw umber`. They harmonize on both parchment and obsidian. Text and icon contrast stays at or above `5.8:1` on tinted badges and card faces.
+- **Status Separation.** The author-set Node Status `Canon`, `Draft`, `Conflict` is visually quarantined from preset types via tinted badges, thick status icons, and explicit copy labels. Status is never auto-detected or auto-suggested in v1.
 
-**Surface Layering Stack (lowest → highest):**
-1. `color-surface-canvas` — Infinite graph viewport background (paired with subtle decorative dot grid `color-canvas-dot`).
-2. `color-surface-subtle` — Docked structural chrome (left outliner rail, top header bar, inactive filter wells).
-3. `color-surface-card` — Node cards, right inspector panel, property blocks.
-4. `color-surface-elevated` — Floating canvas toolbars, popovers, edge-label pickers, command palette, modals.
-5. `color-surface-overlay` — Modal scrim / focus-mode veil (used behind blocking dialogs).
+The layering stack runs from lowest to highest.
+1. `color-surface-canvas` is the infinite graph viewport background. It pairs with a subtle decorative dot grid in `color-canvas-dot`.
+2. `color-surface-subtle` is the docked structural chrome. It covers the left outliner rail, the top header bar, and inactive filter wells.
+3. `color-surface-card`. Node cards, right inspector panel, property blocks.
+4. `color-surface-elevated` covers floating canvas toolbars, popovers, edge-label pickers, the command palette, and modals.
+5. `color-surface-overlay` is the modal scrim and focus-mode veil. It sits behind blocking dialogs.
 
-### Primitive Palette
+### Base palette
 
-| Group | Primitive Token | Light Hex | Dark Hex | Role / Pigment Note |
+| Group | Base Token | Light Hex | Dark Hex | Role / Pigment Note |
 | :--- | :--- | :--- | :--- | :--- |
-| **Brand (Teal)** | `teal-700` / `teal-300` | `#1B5E63` | `#68BEC4` | Primary ink / luminous dark accent |
+| Brand Teal | `teal-700` / `teal-300` | `#1B5E63` | `#68BEC4` | Primary ink / luminous dark accent |
 | | `teal-800` / `teal-200` | `#13474B` | `#83CCD1` | Primary hover |
 | | `teal-900` / `teal-400` | `#0D3336` | `#4FAAB0` | Primary pressed/active |
 | | `teal-850` / `teal-150` | `#144D52` | `#9AD9DE` | Text on soft accent tint |
 | | `teal-50` / `teal-950` | `#DFECEC` | `#1A3A3D` | Soft accent fill |
 | | `teal-focus` | `#0F4C5C` | `#8FD8DD` | Dedicated keyboard focus ring |
-| **Warm Neutrals** | `stone-100` / `obsidian-950` | `#F4F2EC` | `#151412` | Canvas base |
+| Warm Neutrals | `stone-100` / `obsidian-950` | `#F4F2EC` | `#151412` | Canvas base |
 | | `stone-150` / `obsidian-900` | `#ECE8DF` | `#1C1B18` | Subtle chrome |
 | | `stone-25` / `obsidian-850` | `#FDFCF9` | `#24221E` | Card face |
 | | `white` / `obsidian-800` | `#FFFFFF` | `#2E2B26` | Elevated floaters |
 | | `stone-200` / `obsidian-750` | `#E5E0D5` | `#35312B` | Interactive hover fill |
 | | `stone-250` / `obsidian-700` | `#DDD8CE` | `#37332C` | Decorative hairline divider |
 | | `stone-300` / `obsidian-650` | `#CFC9BC` | `#3A362E` | Canvas dot grid |
-| | `stone-500` / `obsidian-500` | `#80796D` | `#847D72` | Control & input boundaries (`≥ 3:1`) |
+| | `stone-500` / `obsidian-500` | `#80796D` | `#847D72` | Control & input boundaries `≥ 3:1` |
 | | `stone-600` / `obsidian-400` | `#635D54` | `#A69F93` | Tertiary / hint / placeholder text |
 | | `stone-700` / `obsidian-300` | `#534E46` | `#C5BFB5` | Secondary text / metadata |
 | | `stone-800` / `obsidian-200` | `#575148` | `#A8A196` | Strong active border |
 | | `stone-900` / `obsidian-50` | `#1E1C19` | `#F1EFEA` | Primary ink text |
-| **Node Pigments** | `sanguine` | `#9A372B` | `#ED9587` | Character foreground/rail |
+| Node Pigments | `sanguine` | `#9A372B` | `#ED9587` | Character foreground/rail |
 | | `sanguine-soft` | `#F7E7E4` | `#3D221E` | Character badge tint |
 | | `maritime` | `#1B5E63` | `#68BEC4` | Scene foreground/rail |
 | | `maritime-soft` | `#E2EFEF` | `#193538` | Scene badge tint |
@@ -75,17 +75,17 @@ The interface treats story architecture like a modern writer's drafting table la
 | | `plum-soft` | `#EFEAF5` | `#2E233A` | Lore / Concept badge tint |
 | | `umber` | `#534E46` | `#C2BCB2` | Note / Fragment foreground/rail |
 | | `umber-soft` | `#ECE9E2` | `#302D28` | Note / Fragment badge tint |
-| **Status Pigments** | `forest` / `forest-soft` | `#206237` / `#E2EFE6` | `#74C68D` / `#1B3323` | Canon |
+| Status Pigments | `forest` / `forest-soft` | `#206237` / `#E2EFE6` | `#74C68D` / `#1B3323` | Canon |
 | | `amber` / `amber-soft` | `#854D0E` / `#F8EEDB` | `#E8B85D` / `#382B13` | Warning / Draft |
-| | `crimson` / `crimson-soft` | `#A1262A` / `#F8E3E3` | `#F08A8C` / `#3D1D1E` | Conflict (author-set) |
+| | `crimson` / `crimson-soft` | `#A1262A` / `#F8E3E3` | `#F08A8C` / `#3D1D1E` | Conflict author-set |
 | | `crimson-hover` / `ink-dark` | `#821D20` / `#FFFFFF` | `#F5A8AA` / `#1A0A0B` | Destructive solid hover & ink |
 | | `slate-blue` / `slate-soft` | `#1F4E79` / `#E1ECF6` | `#82B6EA` / `#1A2D40` | Info / Reference |
 
-### Semantic Token Mapping
+### Semantic token mapping
 
 | Category | Semantic Token | Light Mode Value | Dark Mode Value | Usage Context |
 | :--- | :--- | :--- | :--- | :--- |
-| **Surfaces** | `color-surface-canvas` | `#F4F2EC` | `#151412` | Infinite graph backdrop |
+| Surfaces | `color-surface-canvas` | `#F4F2EC` | `#151412` | Infinite graph backdrop |
 | | `color-surface-subtle` | `#ECE8DF` | `#1C1B18` | Top bar, left rail, well backgrounds |
 | | `color-surface-card` | `#FDFCF9` | `#24221E` | Node cards, inspector panel, table rows |
 | | `color-surface-elevated` | `#FFFFFF` | `#2E2B26` | Modals, command palette, popovers, zoom dock |
@@ -93,69 +93,69 @@ The interface treats story architecture like a modern writer's drafting table la
 | | `color-surface-selected` | `#E4EFEF` | `#193538` | Active outliner item, selected node header wash |
 | | `color-canvas-dot` | `#CFC9BC` | `#3A362E` | Decorative spatial dot grid |
 | | `color-surface-overlay` | `rgba(30,28,25,0.42)` | `rgba(8,7,6,0.68)` | Blocking modal backdrop |
-| **Text & Icons** | `color-text-primary` | `#1E1C19` | `#F1EFEA` | Headings, node titles, body copy, primary icons |
+| Text & Icons | `color-text-primary` | `#1E1C19` | `#F1EFEA` | Headings, node titles, body copy, primary icons |
 | | `color-text-secondary` | `#534E46` | `#C5BFB5` | Node excerpts, field labels, edge descriptions |
 | | `color-text-tertiary` | `#635D54` | `#A69F93` | Placeholders, timestamps, shortcut hints, zoom `%` |
 | | `color-text-on-accent` | `#FFFFFF` | `#0E1F21` | Label/icon on solid primary button |
 | | `color-text-on-danger` | `#FFFFFF` | `#1A0A0B` | Label/icon on solid destructive button |
-| **Borders** | `color-border-subtle` | `#DDD8CE` | `#37332C` | Decorative internal hairlines, section dividers |
+| Borders | `color-border-subtle` | `#DDD8CE` | `#37332C` | Decorative internal hairlines, section dividers |
 | | `color-border-default` | `#80796D` | `#847D72` | Inputs, buttons, unselected node cards, handles |
 | | `color-border-strong` | `#575148` | `#A8A196` | Focused input frame, active split-pane grip |
-| | `color-focus-ring` | `#0F4C5C` | `#8FD8DD` | `:focus-visible` outline (`2px` solid + offset) |
-| **Interactive** | `color-action-primary` | `#1B5E63` | `#68BEC4` | Primary CTA fill, active tool, selected port |
+| | `color-focus-ring` | `#0F4C5C` | `#8FD8DD` | `:focus-visible` outline `2px` solid + offset |
+| Interactive | `color-action-primary` | `#1B5E63` | `#68BEC4` | Primary CTA fill, active tool, selected port |
 | | `color-action-primary-hover` | `#13474B` | `#83CCD1` | Primary hover fill |
 | | `color-action-primary-active` | `#0D3336` | `#4FAAB0` | Primary pressed fill |
 | | `color-action-primary-soft` | `#DFECEC` | `#1A3A3D` | Toggled pill/filter chip fill |
 | | `color-action-primary-text` | `#144D52` | `#9AD9DE` | Text inside soft primary pill |
 | | `color-link-text` | `#1B5E63` | `#68BEC4` | Inline `[[Wiki-links]]` and text actions |
-| **Graph Edges** | `color-edge-causes` | `#1B5E63` | `#68BEC4` | `causes` edge stroke |
+| Graph Edges | `color-edge-causes` | `#1B5E63` | `#68BEC4` | `causes` edge stroke |
 | | `color-edge-located-in` | `#37602D` | `#92C783` | `located-in` edge stroke |
 | | `color-edge-allied-with` | `#1F4E79` | `#82B6EA` | `allied-with` edge stroke |
 | | `color-edge-precedes` | `#825008` | `#E8B85D` | `precedes` edge stroke |
 | | `color-edge-opposes` | `#A1262A` | `#F08A8C` | `opposes` edge stroke |
 | | `color-edge-mentions` | `#534E46` | `#A8A196` | `mentions` edge stroke |
 | | `color-edge-custom` | `#6D665B` | `#8E877B` | User-defined edge type stroke |
-| **Node Types** | `color-node-character` / `-soft` | `#9A372B` / `#F7E7E4` | `#ED9587` / `#3D221E` | Character preset accent & badge background |
+| Node presets | `color-node-character` / `-soft` | `#9A372B` / `#F7E7E4` | `#ED9587` / `#3D221E` | Character preset accent & badge background |
 | | `color-node-scene` / `-soft` | `#1B5E63` / `#E2EFEF` | `#68BEC4` / `#193538` | Scene / Chapter preset accent & badge background |
 | | `color-node-location` / `-soft` | `#37602D` / `#E5EFE2` | `#92C783` / `#20331B` | Location preset accent & badge background |
 | | `color-node-event` / `-soft` | `#825008` / `#F7EDDA` | `#E8B85D` / `#382B13` | Event / Plot Beat accent & badge background |
 | | `color-node-lore` / `-soft` | `#583E72` / `#EFEAF5` | `#C7ADE3` / `#2E233A` | Lore / Concept accent & badge background |
 | | `color-node-note` / `-soft` | `#534E46` / `#ECE9E2` | `#C2BCB2` / `#302D28` | Generic Note / Fragment accent & badge bg |
-| **Status** | `color-status-success` / `-soft` | `#206237` / `#E2EFE6` | `#74C68D` / `#1B3323` | Canon / verified |
+| Status | `color-status-success` / `-soft` | `#206237` / `#E2EFE6` | `#74C68D` / `#1B3323` | Canon / verified |
 | | `color-status-warning` / `-soft` | `#854D0E` / `#F8EEDB` | `#E8B85D` / `#382B13` | Draft / incomplete arc / open loop |
-| | `color-status-error` / `-soft` | `#A1262A` / `#F8E3E3` | `#F08A8C` / `#3D1D1E` | Conflict (author-set) |
+| | `color-status-error` / `-soft` | `#A1262A` / `#F8E3E3` | `#F08A8C` / `#3D1D1E` | Conflict author-set |
 | | `color-status-info` / `-soft` | `#1F4E79` / `#E1ECF6` | `#82B6EA` / `#1A2D40` | Informational hint / linked backlink |
 
-### Token Architecture Example
+### Token architecture example
 Components consume only semantic tokens; theme switching swaps the semantic mapping without touching component definitions.
 
 ```css
-/* Primitives (theme-agnostic) */
+/* Base values (theme-agnostic) */
 :root {
-  --primitive-stone-100: #F4F2EC;
-  --primitive-stone-900: #1E1C19;
-  --primitive-teal-700: #1B5E63;
-  --primitive-obsidian-950: #151412;
-  --primitive-teal-300: #68BEC4;
+  --base-stone-100: #F4F2EC;
+  --base-stone-900: #1E1C19;
+  --base-teal-700: #1B5E63;
+  --base-obsidian-950: #151412;
+  --base-teal-300: #68BEC4;
 }
 
 /* Semantic Light (default) */
 :root, [data-theme="light"] {
-  --color-surface-canvas: var(--primitive-stone-100);
-  --color-text-primary: var(--primitive-stone-900);
-  --color-action-primary: var(--primitive-teal-700);
+  --color-surface-canvas: var(--base-stone-100);
+  --color-text-primary: var(--base-stone-900);
+  --color-action-primary: var(--base-teal-700);
 }
 
 /* Semantic Dark */
 [data-theme="dark"] {
-  --color-surface-canvas: var(--primitive-obsidian-950);
+  --color-surface-canvas: var(--base-obsidian-950);
   --color-text-primary: #F1EFEA;
-  --color-action-primary: var(--primitive-teal-300);
+  --color-action-primary: var(--base-teal-300);
 }
 ```
 
-### Accessibility Contrast Matrix (WCAG 2.2 AA Verified)
-All ratios below are computed from exact sRGB relative luminance. Decorative hairlines (`color-border-subtle`) and canvas dots (`color-canvas-dot`) carry no structural/state meaning and are exempt.
+### Accessibility contrast matrix and WCAG 2.2 AA verification
+All ratios below are computed from exact sRGB relative luminance. Decorative hairlines `color-border-subtle` and canvas dots `color-canvas-dot` carry no structural/state meaning and are exempt.
 
 | Foreground Token | Background Token | Use Case | Min Req | Light Ratio | Dark Ratio | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -189,7 +189,7 @@ All ratios below are computed from exact sRGB relative luminance. Decorative hai
 | `color-edge-opposes` | `color-surface-canvas` | `opposes` connector stroke | 3.0:1 | 6.64:1 | 7.64:1 | PASS |
 | `color-status-success` | `color-status-success-soft` | Canon badge / alert text | 4.5:1 | 6.19:1 | 6.61:1 | PASS |
 | `color-status-warning` | `color-status-warning-soft` | Draft badge / alert text | 4.5:1 | 5.95:1 | 7.51:1 | PASS |
-| `color-status-error` | `color-status-error-soft` | Conflict badge (author-set) | 4.5:1 | 6.05:1 | 6.26:1 | PASS |
+| `color-status-error` | `color-status-error-soft` | Conflict badge, author-set | 4.5:1 | 6.05:1 | 6.26:1 | PASS |
 | `color-status-info` | `color-status-info-soft` | Reference callout | 4.5:1 | 7.23:1 | 6.58:1 | PASS |
 | `color-node-character` | `color-node-character-soft` | Character type badge | 4.5:1 | 5.92:1 | 6.40:1 | PASS |
 | `color-node-scene` | `color-node-scene-soft` | Scene type badge | 4.5:1 | 6.30:1 | 6.07:1 | PASS |
@@ -198,7 +198,7 @@ All ratios below are computed from exact sRGB relative luminance. Decorative hai
 | `color-node-lore` | `color-node-lore-soft` | Lore type badge | 4.5:1 | 7.57:1 | 7.42:1 | PASS |
 | `color-node-note` | `color-node-note-soft` | Note type badge | 4.5:1 | 6.80:1 | 7.27:1 | PASS |
 
-*Disabled UI Exception Note:* Disabled controls may remain subdued via reduced fill contrast, dashed border, `not-allowed` cursor, and explicit `disabled`/`aria-disabled` semantics—never rely solely on unreadable gray text for critical instructional copy.
+*Disabled UI Exception Note:* Disabled controls may remain subdued via reduced fill contrast, dashed border, `not-allowed` cursor, and explicit `disabled`/`aria-disabled` semantics. Never rely solely on unreadable gray text for critical instructional copy.
 
 ---
 

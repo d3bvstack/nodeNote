@@ -1,0 +1,121 @@
+# Node Graph
+
+A minimalist node-based narrative and knowledge graph tool for creative
+writing and worldbuilding. It maps characters, places, scenes, events,
+lore, and ideas on an infinite canvas. It connects them with typed
+relationships. It holds long-form prose on each Node. It needs no account
+and no backend.
+
+Status. The design is confirmed and frozen. Implementation has not started
+yet. The development status section below lists the next steps.
+
+## What it is
+
+One Project is one story world. One Graph belongs to each Project. The
+Canvas shows the Graph. The Outline view lists Nodes and Edges without
+spatial layout. The app holds many Projects.
+
+The app is a Progressive Web App, called a PWA here. It works offline
+after the first load. Data stays on the local device.
+
+Core terms follow. The file [`.agent/glossary.md`](.agent/glossary.md)
+holds the full definitions.
+
+- Project. One story world. It is the top-level container.
+- Node. One unit in a Graph. Examples are a character, a place, a scene,
+  and an idea. A Node has an optional preset type, free properties, and
+  tags.
+- Edge. A typed relationship between two Nodes in the same Graph.
+- Group frame. A named rectangle on the Canvas. Moving the rectangle
+  moves the Nodes inside it. A Group frame is not an Edge. It does not
+  own its Nodes.
+- Status. The lifecycle state of a Node. Canon means the author verified
+  the Node. Draft means the author marked the Node incomplete or open.
+  Conflict means the author flagged a continuity problem.
+
+## Planned scope for version 1
+
+The list comes from the frozen scope in `spec:node-graph@v1`.
+
+- Many Projects in one app. Each Project has one Canvas and one Outline
+  view.
+- Hybrid Nodes. A Node has an optional starter preset. The presets are
+  Character, Scene, Location, Event, Lore, and Note. A Node also has free
+  properties and tags. A preset change keeps all properties, tags, prose,
+  Status, and Edges.
+- Optional Markdown prose for each Node. A `[[Title]]` link points to an
+  existing Node and creates or updates a `mentions` Edge. An unresolved
+  title creates a Node only after explicit confirmation.
+- Hybrid Edges. The seeded types are `causes`, `located-in`,
+  `allied-with`, `precedes`, `opposes`, and `mentions`. Users can add
+  custom types. Multiple Edges between the same pair are allowed. Edges
+  can carry properties.
+- Status on every Node. The values are Canon, Draft, and Conflict. Only
+  the author sets Status. The system never detects or suggests Conflict
+  in version 1.
+- Group frames without nesting. Auto-layout runs on demand. It never
+  overwrites saved positions without a user request.
+- IndexedDB storage on the device. One JSON file per Project is the
+  export and backup format.
+- Undo and redo for edits. Keyboard equivalents for every Canvas action.
+  Contrast at Web Content Accessibility Guidelines 2.2 level AA.
+- Smooth interaction at 60 frames per second with about 1,000 Nodes. The
+  design leaves a path to 10,000 Nodes.
+
+Version 1 excludes native desktop and mobile apps. It excludes accounts,
+cloud sync, and collaboration. It excludes links between Projects, a
+Timeline view, nested groups, and automatic continuity checking.
+
+## Tech stack
+
+The confirmed decisions set the stack.
+
+- Vanilla TypeScript. No framework. Few runtime dependencies.
+- DOM draws Node cards, the inspector, and the app chrome. SVG draws
+  Edges and the background. The rendering code stays separate. Edges and
+  the background can move to Canvas 2D at larger scales.
+- IndexedDB holds the working data. One JSON file per Project holds
+  exports and backups. The export format version is 1.
+- The app ships as a PWA. It runs offline and needs no server.
+
+## Repository layout
+
+- [`DESIGN.md`](DESIGN.md) holds the visual recommendation. It covers
+  tokens, themes, layout, and component anatomy. The design direction is
+  Editorial Cartography. The themes are Warm Parchment for light mode and
+  Archival Obsidian for dark mode.
+- [`.agent/spec.md`](.agent/spec.md) holds `spec:node-graph@v1`. It
+  states the goals, invariants, non-goals, and acceptance criteria.
+- [`.agent/contracts/graph.md`](.agent/contracts/graph.md) holds
+  `ctr:graph@v1`. It defines the TypeScript data model, the export
+  format, and the storage interface.
+- [`.agent/design-tree.json`](.agent/design-tree.json) holds the confirmed
+  design tree `node-graph`. Each settled decision has a rationale.
+- [`.agent/glossary.md`](.agent/glossary.md) defines the canonical terms.
+- [`.agent/decisions.log`](.agent/decisions.log) holds the architecture
+  decision records. The records cover the PWA choice, the persistence
+  split, vanilla TypeScript, and hybrid Node typing.
+
+The spec and contract govern where documents disagree. `DESIGN.md`
+governs visual details only.
+
+## Development status
+
+No application code exists yet. No install or run commands exist yet. The
+next steps are these.
+
+1. Create the PWA shell in vanilla TypeScript. Wire up the tokens and
+   themes from `DESIGN.md`.
+2. Implement the `ctr:graph@v1` data layer. Add the IndexedDB store. Add
+   JSON export and import. Test graph operations and the export-import
+   round trip.
+3. Add the domain operations. They cover Node and Edge editing,
+   wiki-links, Status, Group frames, and undo and redo.
+4. Build the Canvas and Outline interface.
+5. Run the acceptance checks from `spec:node-graph@v1`. The checks include
+   typecheck, lint, tests, a 1,000-Node interaction test, and an offline
+   test.
+
+## License
+
+No license has been chosen yet.

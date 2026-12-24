@@ -12,8 +12,11 @@ uses it locally. It presents one story world as a graph of Nodes and Edges
 on an infinite Canvas, with an Outline view. Each Node can hold Markdown
 prose. Version 1 has no backend, no accounts, and no sync.
 
-Status. The design is confirmed and frozen. No application code exists
-yet. The development status section in `README.md` lists the next steps.
+Status. The design is confirmed and frozen. A minimal PWA shell is
+scaffolded on branch `pwa-shell-scaffold` (Vite + vanilla TypeScript,
+`ctr:graph@v1` types, IndexedDB store wrapper, bootstrap UI). The data
+layer, domain operations, and Canvas/Outline UI are not built yet. The
+development status section in `README.md` lists the next steps.
 
 ## Sources of truth
 
@@ -76,10 +79,11 @@ The design tree holds the full rationale for each decision. The file
   the canonical store. Adding any item on this list is a spec change.
 - Justify every runtime dependency against `dec-013`. Prefer platform APIs
   and code in this repository.
-- Run typecheck, lint, and the scoped tests for the changed code once a
-  toolchain exists. Report the exact commands and the results. Do not
-  weaken tests. Do not add suppressions to force a pass. No toolchain
-  exists yet.
+- Run typecheck, lint, and the scoped tests for the changed code. Report
+  the exact commands and the results. Do not weaken tests. Do not add
+  suppressions to force a pass. Current commands: `npm run typecheck`,
+  `npm run build` (runs `tsc && vite build`), `npm run lint`, and
+  `npm run test` (Vitest; no tests yet).
 - Update the spec and contract when behavior changes. The coordinator does
   that work. Add glossary terms as they settle. Update `README.md` and
   `DESIGN.md` where they describe the changed behavior. Record non-obvious
@@ -88,12 +92,14 @@ The design tree holds the full rationale for each decision. The file
 
 ## Next steps
 
-1. Create the PWA shell in vanilla TypeScript. Use dev tooling only. Add
-   no runtime dependencies.
+1. [x] Scaffold the PWA shell in vanilla TypeScript (Vite dev tooling,
+   `idb` runtime dependency for IndexedDB). Wire up initial tokens and
+   theme variables from `DESIGN.md`.
 2. Build the `ctr:graph@v1` data layer. Use IndexedDB for storage. Use one
    JSON file per Project for export and import. Test graph operations and
    the export-import round trip.
 3. Add the domain operations. Then build the Canvas and Outline interface
    from `DESIGN.md`.
 4. Run the acceptance checks from `spec:node-graph@v1`. The checks include
-   a 1,000-Node interaction test and an offline test.
+   typecheck, lint, tests, a 1,000-Node interaction test, and an offline
+   test.

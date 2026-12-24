@@ -1,0 +1,389 @@
+{
+  "schema_version": "1.0",
+  "id": "node-graph",
+  "topic": "Minimalist Node-Based Narrative and Knowledge Graph Tool",
+  "seq": 22,
+  "confirmed": true,
+  "created_at": "2026-12-24T10:33:44Z",
+  "updated_at": "2026-12-24T10:58:57Z",
+  "nodes": {
+    "dec-001-existing-artifacts-and-code-state": {
+      "id": "dec-001-existing-artifacts-and-code-state",
+      "title": "Existing artifacts and code state",
+      "question": "What code, config, and docs already exist in the repo?",
+      "recommendation": null,
+      "kind": "fact",
+      "parent": null,
+      "status": "settled",
+      "answer": "Only DESIGN.md (487 lines), empty README.md/AGENTS.md, and .opencode framework exist; no application code, rewritten spec is not yet in .agent/spec.md (template)",
+      "rationale": "explorer exp-01 PASS; DESIGN.md#L1-L487, README.md empty, no package.json outside .opencode",
+      "needs": [],
+      "refs": [
+        "DESIGN.md",
+        "README.md"
+      ],
+      "updated_at": "2026-12-24T10:34:09Z"
+    },
+    "dec-002-design-md-stabilizing-assumptions": {
+      "id": "dec-002-design-md-stabilizing-assumptions",
+      "title": "DESIGN.md stabilizing assumptions",
+      "question": "What platform, node types, and UI does DESIGN.md already assume, and where does it conflict with the rewritten spec?",
+      "recommendation": null,
+      "kind": "fact",
+      "parent": null,
+      "status": "settled",
+      "answer": "DESIGN.md assumes desktop-first web, 6 fixed node types with per-type schema, 6 edges at L6 but 5-row grammar at L372-379, Canon/Draft/Conflict status, and no persistence/storage/sync format; this conflicts with rewritten spec fluid types, platform Option A vs B undecided, local-first persistence unspecified",
+      "rationale": "DESIGN.md#L6, L10-L13, L344-L351, L372-L379, L392-L393 via exp-01",
+      "needs": [],
+      "refs": [
+        "DESIGN.md#L1-L25"
+      ],
+      "updated_at": "2026-12-24T10:34:09Z"
+    },
+    "dec-003-toolchain-present": {
+      "id": "dec-003-toolchain-present",
+      "title": "Toolchain present",
+      "question": "Is any language toolchain, package manifest, or build command already present?",
+      "recommendation": null,
+      "kind": "fact",
+      "parent": null,
+      "status": "settled",
+      "answer": "No app language toolchain, package manifest, or build command present; .opencode Python/TS is agent-framework only",
+      "rationale": "exp-01 PASS inventory; no package.json anywhere outside framework",
+      "needs": [],
+      "refs": [
+        "README.md"
+      ],
+      "updated_at": "2026-12-24T10:34:09Z"
+    },
+    "dec-004-platform-and-distribution": {
+      "id": "dec-004-platform-and-distribution",
+      "title": "Platform and distribution",
+      "question": "Deliver as Option A native microapp (Tauri/Wails/Rust egui, installable binaries) or Option B client-side PWA web app (zero-install, offline via Service Worker), or web-first with native later? DESIGN.md assumes desktop-first web; rewritten spec leaves A vs B open. Native gives direct file access/performance but multi-OS packaging; PWA gives zero install and matches DESIGN/responsive work but browser storage/FS limits.",
+      "recommendation": "Option B PWA web app for v1, with portable data model so a native shell can wrap it later; yes means PWA-first",
+      "kind": "decision",
+      "parent": null,
+      "status": "settled",
+      "answer": "Client-side PWA web app for v1",
+      "rationale": "User Q1 Round1; zero-install offline, matches DESIGN.md web assumption DESIGN.md#L10-L13; native shell may wrap later but not v1",
+      "needs": [],
+      "refs": [
+        "DESIGN.md#L10-L13"
+      ],
+      "updated_at": "2026-12-24T10:41:36Z"
+    },
+    "dec-005-node-type-model": {
+      "id": "dec-005-node-type-model",
+      "title": "Node type model",
+      "question": "Are node types (1) the 6 fixed DESIGN types with per-type schema (Character/Scene/Location/Event/Lore/Note), (2) fully schema-less free tags with no types, or (3) hybrid: every entity is a Node with optional type label(s), the 6 as starter presets/templates, free properties, and fluid re-typing preserving properties? Rewritten spec demands fluid evolution; DESIGN demands fixed schema.",
+      "recommendation": "Hybrid (3): Node + optional preset type + free properties/tags, convertible without losing data; yes means hybrid",
+      "kind": "decision",
+      "parent": null,
+      "status": "settled",
+      "answer": "Hybrid: Node with optional preset type label(s), 6 DESIGN types as starter presets/templates, free properties/tags, fluid re-typing preserving properties",
+      "rationale": "User Q2 Round1; reconciles DESIGN.md#L6 fixed types with rewritten spec fluid entities",
+      "needs": [],
+      "refs": [
+        "DESIGN.md#L6",
+        "DESIGN.md#L344-L351"
+      ],
+      "updated_at": "2026-12-24T10:41:36Z"
+    },
+    "dec-006-edge-ontology-and-direction": {
+      "id": "dec-006-edge-ontology-and-direction",
+      "title": "Edge ontology and direction",
+      "question": "Are edges (1) a fixed predefined ontology only, (2) free-form labels only, or (3) hybrid: seeded starter types (causes, located-in, allied-with, precedes, opposes, mentions/relates-to) plus user-defined edge types, directed by default with optional undirected, multiple edges between same pair allowed, edges may carry properties? DESIGN.md is inconsistent: 6 edges at L6 vs 5-row grammar at L372-L379.",
+      "recommendation": "Hybrid (3) seeded + custom directed edges, multi-edge allowed; yes means hybrid",
+      "kind": "decision",
+      "parent": null,
+      "status": "settled",
+      "answer": "Hybrid seeded + custom edges: starter types causes/located-in/allied-with/precedes/opposes/mentions-relates-to plus user-defined, directed by default undirected allowed, multi-edge allowed, edge properties allowed",
+      "rationale": "User Q3 Round1; resolves DESIGN.md#L6 vs L372-L379 inconsistency by superseding both lists",
+      "needs": [],
+      "refs": [
+        "DESIGN.md#L6",
+        "DESIGN.md#L372-L379"
+      ],
+      "updated_at": "2026-12-24T10:41:37Z"
+    },
+    "dec-007-project-unit": {
+      "id": "dec-007-project-unit",
+      "title": "Project unit",
+      "question": "What is the top-level container: (1) one Project = one story/world = one graph (app holds many projects), (2) one ever-growing graph for everything, or (3) nested workspaces/books each with separate canvases that can link across? This decides file/storage boundaries and navigation.",
+      "recommendation": "One Project = one story world with one primary graph/canvas, app can hold multiple projects; no cross-project links in v1; yes means project-per-world",
+      "kind": "decision",
+      "parent": null,
+      "status": "settled",
+      "answer": "One Project = one story/world = one primary graph/canvas; app holds multiple projects; no cross-project links in v1",
+      "rationale": "User Q4 Round1",
+      "needs": [],
+      "refs": [],
+      "updated_at": "2026-12-24T10:41:37Z"
+    },
+    "dec-008-primary-user-and-scale-target": {
+      "id": "dec-008-primary-user-and-scale-target",
+      "title": "Primary user and scale target",
+      "question": "Is v1 for a single local author only, and what scale must stay at 60fps (sub-16ms): ~1k nodes, ~10k nodes, or larger? Larger targets force canvas/WebGL rendering and virtualization decisions; smaller allows DOM/SVG nodes per DESIGN card anatomy.",
+      "recommendation": "Single author, local-first, design for 1k nodes smoothly with a path to 10k (canvas rendering for edges/background, DOM for cards) but do not optimize for multiplayer/collab in v1; yes means that target",
+      "kind": "decision",
+      "parent": null,
+      "status": "settled",
+      "answer": "Single author, local-first, smooth ~1k nodes at 60fps with path to 10k; no multiplayer/collab optimization in v1",
+      "rationale": "User Q5 Round1",
+      "needs": [],
+      "refs": [],
+      "updated_at": "2026-12-24T10:41:37Z"
+    },
+    "dec-009-stack-and-rendering": {
+      "id": "dec-009-stack-and-rendering",
+      "title": "Stack and rendering",
+      "question": "Given the platform answer, which stack/rendering: language, framework-or-vanilla, and canvas primitive (HTML Canvas 2D, SVG/DOM, WebGL)? Must respect minimal dependency surface and 60fps target.",
+      "recommendation": "Decide in round 2 once platform is settled (placeholder)",
+      "kind": "decision",
+      "parent": "dec-004-platform-and-distribution",
+      "status": "deferred",
+      "answer": null,
+      "rationale": "Superseded before asking: placeholder wording/recommendation; replaced by refined Round 2 node after dec-004/dec-008 settled",
+      "needs": [
+        "dec-004-platform-and-distribution"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:41:48Z"
+    },
+    "dec-010-persistence-mechanism-and-format": {
+      "id": "dec-010-persistence-mechanism-and-format",
+      "title": "Persistence mechanism and format",
+      "question": "Where does project data live and in what format: browser IndexedDB/OPFS, local JSON/Markdown files, SQLite, or single-file export? Human-readable files aid backup/git/diff but complicate queries; DB aids queries but is opaque.",
+      "recommendation": "Decide round 2 once platform+project settled (placeholder)",
+      "kind": "decision",
+      "parent": "dec-004-platform-and-distribution",
+      "status": "deferred",
+      "answer": null,
+      "rationale": "Superseded before asking: placeholder wording/recommendation; replaced by refined Round 2 node after dec-004/dec-007 settled",
+      "needs": [
+        "dec-004-platform-and-distribution",
+        "dec-007-project-unit"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:41:48Z"
+    },
+    "dec-011-prose-content-and-wiki-links": {
+      "id": "dec-011-prose-content-and-wiki-links",
+      "title": "Prose content and wiki-links",
+      "question": "Does each Node carry long-form prose (Markdown?), and do [[wiki-links]] inside prose create/update real edges, plain mentions, or nodes automatically? DESIGN assumes prose editor + [[ autocomplete wiring.",
+      "recommendation": "Decide round 2 once node+edge models settled (placeholder)",
+      "kind": "decision",
+      "parent": "dec-005-node-type-model",
+      "status": "deferred",
+      "answer": null,
+      "rationale": "Superseded before asking: placeholder wording/recommendation; replaced by refined Round 2 node after dec-005/dec-006 settled",
+      "needs": [
+        "dec-005-node-type-model",
+        "dec-006-edge-ontology-and-direction"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:41:48Z"
+    },
+    "dec-012-sync-collaboration-export-and-backup": {
+      "id": "dec-012-sync-collaboration-export-and-backup",
+      "title": "Sync, collaboration, export and backup",
+      "question": "In v1: purely local/offline with manual export/import backup, or account/cloud sync, or real-time collaboration? DESIGN mentions Share/save/History without semantics.",
+      "recommendation": "Decide round 2 (placeholder)",
+      "kind": "decision",
+      "parent": "dec-004-platform-and-distribution",
+      "status": "deferred",
+      "answer": null,
+      "rationale": "Superseded before asking: placeholder wording/recommendation; replaced by refined Round 2 node after dec-004 settled",
+      "needs": [
+        "dec-004-platform-and-distribution"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:41:48Z"
+    },
+    "dec-013-stack-and-rendering": {
+      "id": "dec-013-stack-and-rendering",
+      "title": "Stack and rendering",
+      "question": "For a PWA at ~1k nodes (path to 10k) with minimal dependencies: (1) vanilla TypeScript/ES Modules/Web Components, DOM node cards + SVG edges; (2) a light framework (e.g. Lit/Svelte/React) DOM/SVG; (3) Canvas2D/WebGL-first rendering? DOM cards give DESIGN.md inspector/forms/keyboard accessibility but cap scale; canvas scales but a11y/text editing suffers.",
+      "recommendation": "Vanilla TypeScript, no framework, DOM for node cards/inspector/chrome and SVG for edges/background in v1, rendering isolated so edges/background can move to Canvas2D toward 10k; WebGL only if profiling demands; yes means vanilla TS DOM+SVG",
+      "kind": "decision",
+      "parent": "dec-004-platform-and-distribution",
+      "status": "settled",
+      "answer": "Vanilla TypeScript, no framework; DOM node cards/inspector/chrome + SVG edges/background in v1; rendering isolated for Canvas2D edges/background toward 10k, WebGL only if profiling demands",
+      "rationale": "User Q6 yes Round2; minimal dependency surface + DESIGN.md card anatomy/a11y",
+      "needs": [
+        "dec-004-platform-and-distribution",
+        "dec-008-primary-user-and-scale-target"
+      ],
+      "refs": [
+        "DESIGN.md#L337-L366"
+      ],
+      "updated_at": "2026-12-24T10:53:27Z"
+    },
+    "dec-014-persistence-mechanism-and-format": {
+      "id": "dec-014-persistence-mechanism-and-format",
+      "title": "Persistence mechanism and format",
+      "question": "For a local-first PWA Project: (1) IndexedDB working store only (fast queries, opaque, browser-bound), (2) human-readable files only via File System Access API (portable/git-friendly, Chromium-centric, awkward on Safari/Firefox), or (3) IndexedDB working store + canonical single-file JSON export/import per Project (portable backup/interchange, DB is cache-like but must handle corruption)?",
+      "recommendation": "IndexedDB working store plus canonical single-file JSON export/import per Project in v1; OPFS/FS-Access direct-to-disk later; yes means that split",
+      "kind": "decision",
+      "parent": "dec-004-platform-and-distribution",
+      "status": "settled",
+      "answer": "IndexedDB working store + canonical single-file JSON export/import per Project in v1; OPFS/FS-Access direct-to-disk later",
+      "rationale": "User Q7 yes Round2",
+      "needs": [
+        "dec-004-platform-and-distribution",
+        "dec-007-project-unit"
+      ],
+      "refs": [
+        "DESIGN.md#L425-L425"
+      ],
+      "updated_at": "2026-12-24T10:53:27Z"
+    },
+    "dec-015-prose-content-and-wiki-links": {
+      "id": "dec-015-prose-content-and-wiki-links",
+      "title": "Prose content and wiki-links",
+      "question": "Does each Node carry optional long-form Markdown prose, and how do [[wiki-links]] in prose behave: create/update real mentions Edges to existing Nodes only, auto-create Nodes for unresolved titles, or stay plain text? Auto-creation is frictionless but can spam the graph with accidental nodes; deleting prose text silently deleting edges would surprise.",
+      "recommendation": "Optional Markdown body per Node; [[Title]] autocomplete links to existing Node and creates a mentions Edge, unresolved titles create a Node only on explicit confirm in autocomplete; removing link text does not auto-delete the Edge; yes means that",
+      "kind": "decision",
+      "parent": "dec-005-node-type-model",
+      "status": "settled",
+      "answer": "Optional Markdown body per Node; [[Title]] autocomplete links existing Node and creates mentions Edge; unresolved creates Node only on explicit confirm; removing link text does not auto-delete Edge",
+      "rationale": "User Q8 yes Round2",
+      "needs": [
+        "dec-005-node-type-model",
+        "dec-006-edge-ontology-and-direction"
+      ],
+      "refs": [
+        "DESIGN.md#L394-L394"
+      ],
+      "updated_at": "2026-12-24T10:53:27Z"
+    },
+    "dec-016-sync-collaboration-export-backup": {
+      "id": "dec-016-sync-collaboration-export-backup",
+      "title": "Sync collaboration export backup",
+      "question": "V1 data movement: (1) purely local/offline with manual JSON export/import backup only, (2) account/cloud sync of Projects, or (3) real-time collaboration? DESIGN.md shows Share/save/History signals with no semantics; cloud/collab conflicts with single-author local-first scope.",
+      "recommendation": "Purely local/offline in v1, manual export/import per Project as backup/migration path, no accounts/cloud/collab; yes means local-only v1",
+      "kind": "decision",
+      "parent": "dec-004-platform-and-distribution",
+      "status": "settled",
+      "answer": "Purely local/offline v1; manual JSON export/import per Project as backup/migration; no accounts/cloud/collab",
+      "rationale": "User Q9 yes Round2",
+      "needs": [
+        "dec-004-platform-and-distribution"
+      ],
+      "refs": [
+        "DESIGN.md#L264-L264"
+      ],
+      "updated_at": "2026-12-24T10:53:27Z"
+    },
+    "dec-017-canvas-spatial-model-and-grouping": {
+      "id": "dec-017-canvas-spatial-model-and-grouping",
+      "title": "Canvas spatial model and grouping",
+      "question": "Spatial semantics: are Node x/y positions on the one infinite Project canvas persisted, and are DESIGN.md group frames (Act/Region) visual containers that move contained Nodes but are not Edges/ownership, can nest, or should grouping be just freeform visual frames with auto-layout on demand only?",
+      "recommendation": "Persisted x/y on one infinite pan/zoom canvas; optional non-nested visual Group frames in v1 that move contained Nodes with them, are not Edges or parents; auto-layout on demand only, never silently overwrites saved positions; yes means that",
+      "kind": "decision",
+      "parent": "dec-007-project-unit",
+      "status": "settled",
+      "answer": "Persisted x/y on one infinite pan/zoom canvas per Project; optional non-nested visual Group frames in v1 moving contained Nodes, not Edges/parents; auto-layout on demand only, never silently overwrites saved positions",
+      "rationale": "User Q10 yes Round2",
+      "needs": [
+        "dec-007-project-unit",
+        "dec-005-node-type-model",
+        "dec-008-primary-user-and-scale-target"
+      ],
+      "refs": [
+        "DESIGN.md#L317-L317"
+      ],
+      "updated_at": "2026-12-24T10:53:27Z"
+    },
+    "dec-018-node-lifecycle-status": {
+      "id": "dec-018-node-lifecycle-status",
+      "title": "Node lifecycle status",
+      "question": "Is Canon/Draft/Conflict in DESIGN.md a built-in lifecycle status on every Node (Canon=verified canon, Draft=incomplete/open, Conflict=continuity problem), a free user property like any other property, or dropped? Built-in drives badges/alerts everywhere; free property keeps model minimal but loses shared semantics.",
+      "recommendation": "Built-in status enum on every Node, default Draft, user-settable (system flags Conflict only as a suggestion in v1, never silently overwrites author intent); yes means built-in Canon/Draft/Conflict",
+      "kind": "decision",
+      "parent": "dec-005-node-type-model",
+      "status": "settled",
+      "answer": "Built-in Canon/Draft/Conflict status enum on every Node, default Draft, author-set only in v1; system never auto-sets or suggests Conflict in v1 (see dec-019)",
+      "rationale": "User Q11 yes Round2 as revised by Q12 Round3 manual-only; reopened to remove may-suggest wording, cascade cleared dec-019/dec-022",
+      "needs": [
+        "dec-005-node-type-model"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:56:24Z"
+    },
+    "dec-019-conflict-detection-and-suggestion": {
+      "id": "dec-019-conflict-detection-and-suggestion",
+      "title": "Conflict detection and suggestion",
+      "question": "How could the system suggest Conflict without reading intent? Options: (1) never in v1 - author sets Conflict manually, system only displays it; (2) deterministic structural hints only - e.g. unresolved/deleted wiki-link target, or explicit precedes Edge between two Events whose structured start times contradict that ordering; (3) heuristic/semantic continuity checking of prose - unreliable, surprising, out of scope for minimal v1. All suggestions would be dismissible hints, never an automatic status change.",
+      "recommendation": "Option 2 narrowly: v1 ships deterministic hints only (unresolved link target; precedes-vs-structured-time contradiction when both Events have times), dismissible, never auto-sets Conflict; semantic plot continuity is author-judged; yes means deterministic-only hints",
+      "kind": "decision",
+      "parent": "dec-018-node-lifecycle-status",
+      "status": "settled",
+      "answer": "Option (1): never in v1 - author sets Conflict manually, system only displays it; no detection or suggestion",
+      "rationale": "User Q12 Round3; semantic continuity is author-judged, deterministic hints also deferred out of v1",
+      "needs": [
+        "dec-018-node-lifecycle-status"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:56:24Z"
+    },
+    "dec-020-views-scope": {
+      "id": "dec-020-views-scope",
+      "title": "Views scope",
+      "question": "Which views ship in v1: (1) Canvas only (minimalist spec), (2) Canvas + Outline/list (DESIGN.md left rail/mobile capture, lists Nodes/Edges without spatial layout), or (3) Canvas + Outline + Timeline (chronological view, depends on structured Event times)? Timeline adds a second spatial model to keep in sync.",
+      "recommendation": "Canvas + Outline in v1; Timeline deferred until structured Event times are proven in real use; yes means Canvas+Outline, no Timeline v1",
+      "kind": "decision",
+      "parent": "dec-007-project-unit",
+      "status": "settled",
+      "answer": "Canvas + Outline in v1; Timeline deferred",
+      "rationale": "User Q13 yes Round3",
+      "needs": [
+        "dec-007-project-unit",
+        "dec-017-canvas-spatial-model-and-grouping"
+      ],
+      "refs": [
+        "DESIGN.md#L277-L290"
+      ],
+      "updated_at": "2026-12-24T10:56:24Z"
+    },
+    "dec-021-mvp-scope-non-goals-and-acceptance": {
+      "id": "dec-021-mvp-scope-non-goals-and-acceptance",
+      "title": "MVP scope non-goals and acceptance",
+      "question": "Freeze v1 scope/non-goals/acceptance from all settled nodes - see recommendation for the proposed in/out list and executable checks.",
+      "recommendation": "IN: multiple Projects; infinite Canvas + Outline; create/edit/retype Nodes (preset+free props, Markdown body, wiki-links); seeded+custom Edges incl. multi-edge; Group frames; Canon/Draft/Conflict; IndexedDB + JSON export/import; on-demand auto-layout; undo/redo for canvas edits; keyboard parity + WCAG AA per DESIGN.md. OUT: native app, accounts/cloud/collab, cross-Project links, Timeline view, nested groups, semantic continuity AI, FS-Access/OPFS canonical storage. ACCEPTANCE: typecheck/lint/unit tests for graph ops + export/import round-trip, 1k-Node canvas pan/zoom/edit interaction check, offline PWA load with no network. Yes means freeze this as v1 MVP",
+      "kind": "decision",
+      "parent": "dec-013-stack-and-rendering",
+      "status": "deferred",
+      "answer": null,
+      "rationale": "Superseded duplicate of dec-022 (placeholder needs wording); reopen cascade reset it, re-deferred before asking so only dec-022 is frontier",
+      "needs": [
+        "dec-013-stack-and-rendering",
+        "dec-014-persistence-mechanism-and-format",
+        "dec-015-prose-content-and-wiki-links",
+        "dec-016-sync-collaboration-export-backup",
+        "dec-017-canvas-spatial-model-and-grouping",
+        "dec-018-node-lifecycle-status"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:56:24Z"
+    },
+    "dec-022-mvp-scope-non-goals-and-acceptance": {
+      "id": "dec-022-mvp-scope-non-goals-and-acceptance",
+      "title": "MVP scope non-goals and acceptance",
+      "question": "Freeze v1 scope/non-goals/acceptance from all settled nodes - see recommendation for the proposed in/out list and executable checks.",
+      "recommendation": "IN: multiple Projects; Canvas + Outline; create/edit/retype Nodes (preset+free props, Markdown body, wiki-links); seeded+custom Edges incl. multi-edge; Group frames; Canon/Draft/Conflict; IndexedDB + JSON export/import; on-demand auto-layout; undo/redo for canvas edits; keyboard parity + WCAG AA per DESIGN.md. OUT: native app, accounts/cloud/collab, cross-Project links, Timeline view, nested groups, semantic continuity AI, FS-Access/OPFS canonical storage. ACCEPTANCE: typecheck/lint/unit tests for graph ops + export/import round-trip, 1k-Node canvas interaction check, offline PWA load with no network. Yes means freeze as v1 MVP",
+      "kind": "decision",
+      "parent": "dec-013-stack-and-rendering",
+      "status": "settled",
+      "answer": "Freeze v1 MVP as recommended: IN multiple Projects, Canvas+Outline, hybrid Nodes (preset+free props, Markdown, wiki-links), seeded+custom multi-Edges, non-nested Group frames, author-set Canon/Draft/Conflict with no Conflict detection, IndexedDB + single-file JSON export/import, on-demand auto-layout, undo/redo, keyboard parity + WCAG AA; OUT native/cloud/collab/cross-Project/Timeline/nested groups/semantic detection/FS-Access canonical; ACCEPTANCE typecheck+lint, unit tests graph ops + export/import round-trip, 1k-Node 60fps canvas check, offline PWA",
+      "rationale": "User Q14 yes Round4",
+      "needs": [
+        "dec-019-conflict-detection-and-suggestion",
+        "dec-020-views-scope",
+        "dec-018-node-lifecycle-status"
+      ],
+      "refs": [],
+      "updated_at": "2026-12-24T10:57:48Z"
+    }
+  }
+}

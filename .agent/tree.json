@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "root_id": "root",
+  "spec_ref": "spec:node-graph@v1",
+  "updated_at": "2026-12-24T10:34:04.813Z",
+  "nodes": {
+    "exp-01": {
+      "id": "exp-01",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Inventory repo artifacts, toolchain, and DESIGN.md assumptions/conflicts vs a fluid-type local-first spec",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "DESIGN.md",
+        "README.md"
+      ],
+      "refs": [
+        "DESIGN.md",
+        "README.md",
+        "design:node-graph/dec-001-existing-artifacts-and-code-state",
+        "design:node-graph/dec-002-design-md-stabilizing-assumptions",
+        "design:node-graph/dec-003-toolchain-present"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": null,
+        "lint": null,
+        "test": null
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    }
+  }
+}

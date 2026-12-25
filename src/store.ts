@@ -2,16 +2,14 @@
 // Dependency: idb npm package (v7 API)
 // Imports types from ./contracts
 
-import {
+import type {
   Id,
-  JsonValue,
-  NodeStatus,
   Project,
   ProjectGraph,
   ProjectExportFile,
-  SEEDED_EDGE_TYPES,
-  ProjectStore as StoreInterface,
+  ProjectStore,
 } from "./contracts";
+import { SEEDED_EDGE_TYPES } from "./contracts";
 
 // The `idb` package exports `openDB` directly at module level.
 import { openDB } from "idb";
@@ -26,7 +24,7 @@ const STORE_NAME = "projects";
 async function openDBConn() {
   return await openDB(DB_NAME, 1, {
     upgrade(db) {
-      const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      db.createObjectStore(STORE_NAME, { keyPath: "id" });
       // No indexes needed for v1 MVP; add later if queries require them.
     },
   });
@@ -79,6 +77,17 @@ export async function importProject(file: ProjectExportFile): Promise<ProjectGra
   await db.put(STORE_NAME, file, file.graph.project.id);
   return file.graph;
 }
+
+// Compile-time conformance check against ctr:graph@v1 ProjectStore.
+const _projectStoreCheck: ProjectStore = {
+  listProjects,
+  loadProject,
+  saveProject,
+  deleteProject,
+  exportProject,
+  importProject,
+};
+void _projectStoreCheck;
 
 // Convenience: seeded edge types
 export { SEEDED_EDGE_TYPES };

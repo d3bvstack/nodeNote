@@ -4,7 +4,6 @@
 // and a minimal UI skeleton that respects DESIGN.md tokens.
 
 import {
-  Project,
   ProjectGraph,
   SEEDED_EDGE_TYPES,
 } from "./contracts";

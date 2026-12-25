@@ -118,7 +118,9 @@ npm run dev
 Checks:
 
 ```sh
+npm run lint
 npm run typecheck
+npm run test:coverage
 npm run build
 ```
 

@@ -81,9 +81,9 @@ The design tree holds the full rationale for each decision. The file
   and code in this repository.
 - Run typecheck, lint, and the scoped tests for the changed code. Report
   the exact commands and the results. Do not weaken tests. Do not add
-  suppressions to force a pass. Current commands: `npm run typecheck`,
-  `npm run build` (runs `tsc && vite build`), `npm run lint`, and
-  `npm run test` (Vitest; no tests yet).
+  suppressions to force a pass. Current commands: `npm run lint`,
+  `npm run typecheck`, `npm run test` / `npm run test:coverage` (Vitest),
+  and `npm run build` (runs `tsc && vite build`).
 - Update the spec and contract when behavior changes. The coordinator does
   that work. Add glossary terms as they settle. Update `README.md` and
   `DESIGN.md` where they describe the changed behavior. Record non-obvious

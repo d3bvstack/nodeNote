@@ -84,6 +84,15 @@ The design tree holds the full rationale for each decision. The file
   suppressions to force a pass. Current commands: `npm run lint`,
   `npm run typecheck`, `npm run test` / `npm run test:coverage` (Vitest),
   and `npm run build` (runs `tsc && vite build`).
+- Coverage gates are tiered in `vite.config.ts`: a global floor plus
+  strict per-glob thresholds on critical paths (currently
+  `src/store.ts` at 90-95%). Only ratchet thresholds upward as coverage
+  improves. Never lower a threshold, exclude a file, or add an ignore
+  comment to make coverage pass; add tests instead. The global floor
+  is 90-95% now that the `src/main.ts` bootstrap is covered by DOM
+  tests (`src/main.test.ts`); keep `src/main.ts` thin so new logic
+  lands in testable modules, and raise gates as Canvas/Outline tests
+  land.
 - Update the spec and contract when behavior changes. The coordinator does
   that work. Add glossary terms as they settle. Update `README.md` and
   `DESIGN.md` where they describe the changed behavior. Record non-obvious

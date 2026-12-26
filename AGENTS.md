@@ -112,3 +112,53 @@ The design tree holds the full rationale for each decision. The file
 4. Run the acceptance checks from `spec:node-graph@v1`. The checks include
    typecheck, lint, tests, a 1,000-Node interaction test, and an offline
    test.
+
+## Project file inventory (generated)
+
+<!-- project-inventory:start -->
+```json
+{
+  "file_count": 31,
+  "structure": {
+    ".agent": [
+      ".agent/contracts/README.md",
+      ".agent/contracts/graph.md",
+      ".agent/decisions.log",
+      ".agent/design-tree.json",
+      ".agent/glossary.md",
+      ".agent/logs/.gitkeep",
+      ".agent/logs/builder-03.json",
+      ".agent/logs/builder-03.log",
+      ".agent/logs/sub-03.a.log",
+      ".agent/logs/tier0-issue3.log",
+      ".agent/logs/ver-pr38.log",
+      ".agent/logs/ver-pr39.log",
+      ".agent/spec.md",
+      ".agent/tree.json"
+    ],
+    "(root)": [
+      "AGENTS.md",
+      "DESIGN.md",
+      "README.md",
+      "eslint.config.js",
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts"
+    ],
+    "src": [
+      "src/contracts.test.ts",
+      "src/contracts.ts",
+      "src/main-bootstrap-error.test.ts",
+      "src/main.test.ts",
+      "src/main.ts",
+      "src/store-migration-empty.test.ts",
+      "src/store-migration.test.ts",
+      "src/store-open-failure.test.ts",
+      "src/store.test.ts",
+      "src/store.ts"
+    ]
+  },
+  "note": "Per-file definitions live in README.md project inventory. Run scripts/generate-project-manifest.py to refresh."
+}
+```
+<!-- project-inventory:end -->

@@ -150,3 +150,211 @@ Next steps:
 ## License
 
 No license has been chosen yet.
+
+## Project file inventory (generated)
+
+<!-- project-inventory:start -->
+```json
+{
+  "project": "node-graph",
+  "version": "0.1.0",
+  "file_count": 31,
+  "structure": {
+    ".agent": [
+      ".agent/contracts/README.md",
+      ".agent/contracts/graph.md",
+      ".agent/decisions.log",
+      ".agent/design-tree.json",
+      ".agent/glossary.md",
+      ".agent/logs/.gitkeep",
+      ".agent/logs/builder-03.json",
+      ".agent/logs/builder-03.log",
+      ".agent/logs/sub-03.a.log",
+      ".agent/logs/tier0-issue3.log",
+      ".agent/logs/ver-pr38.log",
+      ".agent/logs/ver-pr39.log",
+      ".agent/spec.md",
+      ".agent/tree.json"
+    ],
+    "(root)": [
+      "AGENTS.md",
+      "DESIGN.md",
+      "README.md",
+      "eslint.config.js",
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts"
+    ],
+    "src": [
+      "src/contracts.test.ts",
+      "src/contracts.ts",
+      "src/main-bootstrap-error.test.ts",
+      "src/main.test.ts",
+      "src/main.ts",
+      "src/store-migration-empty.test.ts",
+      "src/store-migration.test.ts",
+      "src/store-open-failure.test.ts",
+      "src/store.test.ts",
+      "src/store.ts"
+    ]
+  },
+  "files": [
+    {
+      "path": ".agent/contracts/README.md",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/contracts/graph.md",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/decisions.log",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/design-tree.json",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/glossary.md",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/.gitkeep",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/builder-03.json",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/builder-03.log",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/sub-03.a.log",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/tier0-issue3.log",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/ver-pr38.log",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/logs/ver-pr39.log",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/spec.md",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": ".agent/tree.json",
+      "kind": "ledger",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "doc",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "DESIGN.md",
+      "kind": "doc",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "eslint.config.js",
+      "kind": "config",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "package.json",
+      "kind": "config",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/contracts.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/contracts.ts",
+      "kind": "source",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/main-bootstrap-error.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/main.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/main.ts",
+      "kind": "source",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/store-migration-empty.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/store-migration.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/store-open-failure.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/store.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "src/store.ts",
+      "kind": "source",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "tsconfig.json",
+      "kind": "config",
+      "purpose": "TODO: define purpose"
+    },
+    {
+      "path": "vite.config.ts",
+      "kind": "file",
+      "purpose": "TODO: define purpose"
+    }
+  ]
+}
+```
+<!-- project-inventory:end -->

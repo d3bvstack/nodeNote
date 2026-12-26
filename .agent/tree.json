@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-24T10:34:04.813Z",
+  "updated_at": "2026-12-26T15:57:18.273Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -34,6 +34,215 @@
       "verdict": null,
       "log_ref": null,
       "summary": "RES PASS"
+    },
+    "ver-issue3": {
+      "id": "ver-issue3",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Audit working-tree diff for issue #3 acceptance: ProjectStore CRUD plus lossless export-import-export with invalid format/version rejection and v1-to-v2 migration",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/contracts/**",
+        ".agent/spec.md",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "spec:node-graph@v1",
+        "ctr:graph@v1",
+        ".agent/logs/tier0-issue3.log",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts",
+        "package.json",
+        "vite.config.ts",
+        "README.md"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "sub-03.a": {
+      "id": "sub-03.a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Fix both ver-issue3 defects: migration must skip salvaged records lacking a valid graph.project.id; import must reject bad exportedAt/project fields/non-array graph collections. Add regression tests",
+      "deps": [],
+      "rw": [
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/main.ts",
+        "package.json",
+        "package-lock.json",
+        "vite.config.ts",
+        "README.md"
+      ],
+      "refs": [
+        "artifact:ver-issue3",
+        "spec:node-graph@v1",
+        "ctr:graph@v1",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": 1,
+        "test": "14/14"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "ver-issue3.2": {
+      "id": "ver-issue3.2",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Re-audit working-tree diff for issue #3 after repair: confirm both prior defects fixed (migration skip of projectless records; import validation of exportedAt/project fields/graph arrays) with no new defects against acceptance criteria",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/contracts/**",
+        ".agent/spec.md",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "spec:node-graph@v1",
+        "ctr:graph@v1",
+        "artifact:ver-issue3",
+        ".agent/logs/tier0-issue3.log",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts",
+        "package.json",
+        "vite.config.ts"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "ver-issue3.3": {
+      "id": "ver-issue3.3",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Adversarially audit the full working-tree diff: ProjectStore round-trip, migration and import validation, main.ts bootstrap DOM tests, tiered coverage gates, dev dependencies and docs, against issue #3 acceptance",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/contracts/**",
+        ".agent/spec.md",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "spec:node-graph@v1",
+        "ctr:graph@v1",
+        ".agent/logs/tier0-issue3.log",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts",
+        "src/store-migration-empty.test.ts",
+        "src/store-open-failure.test.ts",
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/main-bootstrap-error.test.ts",
+        "vite.config.ts",
+        "package.json",
+        "AGENTS.md",
+        "README.md"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "sub-03.b": {
+      "id": "sub-03.b",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Fix both ver-issue3.3 defects: migration must apply the same graph shape validation as import before salvaging; import must reject empty/whitespace project name/createdAt/updatedAt. Add regression tests for both",
+      "deps": [],
+      "rw": [
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/main.ts",
+        "package.json",
+        "package-lock.json",
+        "vite.config.ts",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "refs": [
+        "artifact:ver-issue3.3",
+        "spec:node-graph@v1",
+        "ctr:graph@v1",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": null,
+      "log_ref": null,
+      "summary": "child execution failed"
+    },
+    "ver-issue3.4": {
+      "id": "ver-issue3.4",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarially re-audit working-tree diff for issue #3: verify ver-issue3.3 defects are resolved (migration shape validation parity; non-blank project metadata/id/exportedAt rejection in import) with no new defects",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/contracts/**",
+        ".agent/spec.md",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "spec:node-graph@v1",
+        "ctr:graph@v1",
+        "artifact:ver-issue3.3",
+        ".agent/logs/tier0-issue3.log",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/store-migration.test.ts",
+        "src/store-migration-empty.test.ts",
+        "src/store-open-failure.test.ts",
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/main-bootstrap-error.test.ts",
+        "vite.config.ts",
+        "package.json",
+        "AGENTS.md",
+        "README.md"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
     }
   }
 }

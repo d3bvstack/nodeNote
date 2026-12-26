@@ -105,8 +105,12 @@ governs visual details only.
 
 A minimal PWA shell exists. It includes the Vite/TypeScript toolchain,
 the `ctr:graph@v1` type definitions, an IndexedDB-backed `ProjectStore`
-wrapper, and a bootstrap UI with project create/load actions. The data
-layer, domain operations, and Canvas/Outline UI are still pending.
+wrapper, and a bootstrap UI with project create/load actions. The
+`ProjectStore` slice is covered end to end by automated tests: save,
+load, list, delete, and a lossless export→import→export round trip with
+format/version rejection on import. Domain operations (Node/Edge
+editing, wiki-links, Status rules) and the Canvas/Outline UI are still
+pending.
 
 Run locally:
 
@@ -124,13 +128,18 @@ npm run test:coverage
 npm run build
 ```
 
+`npm run test:coverage` enforces tiered coverage thresholds from
+`vite.config.ts`: a 90-95% global floor (the bootstrap UI is covered
+by DOM tests) plus strict gates on critical paths such as the
+ProjectStore.
+
 Next steps:
 
 1. [x] Create the PWA shell in vanilla TypeScript. Wire up the initial
    tokens and theme variables from `DESIGN.md`.
-2. [ ] Implement the `ctr:graph@v1` data layer. Add the IndexedDB store.
-   Add JSON export and import. Test graph operations and the export-import
-   round trip.
+2. [ ] Implement the `ctr:graph@v1` data layer. The IndexedDB store and
+   JSON export/import are done and tested, including the export-import
+   round trip. Graph operations (Node/Edge create/edit) are still pending.
 3. [ ] Add the domain operations. They cover Node and Edge editing,
    wiki-links, Status, Group frames, and undo and redo.
 4. [ ] Build the Canvas and Outline interface.

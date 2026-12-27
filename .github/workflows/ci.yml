@@ -145,3 +145,20 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+  project-docs:
+    name: project-docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.x'
+
+      - name: Check project inventory
+        run: python3 scripts/generate-project-manifest.py --check

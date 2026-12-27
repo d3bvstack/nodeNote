@@ -14,7 +14,7 @@ prose. Version 1 has no backend, no accounts, and no sync.
 
 Status. The design is confirmed and frozen. A minimal PWA shell is
 scaffolded on branch `pwa-shell-scaffold` (Vite + vanilla TypeScript,
-`ctr:graph@v1` types, IndexedDB store wrapper, bootstrap UI). The data
+`ctr:graph@v2` types, IndexedDB store wrapper, bootstrap UI). The data
 layer, domain operations, and Canvas/Outline UI are not built yet. The
 development status section in `README.md` lists the next steps.
 
@@ -22,10 +22,10 @@ development status section in `README.md` lists the next steps.
 
 Use these sources in this order.
 
-1. `.agent/spec.md` defines `spec:node-graph@v1`. It holds the goals,
+1. `.agent/spec.md` defines `spec:node-graph@v2`. It holds the goals,
    invariants, non-goals, and acceptance criteria. Bump the version number
    on every change. Never edit a versioned section in place.
-2. `.agent/contracts/graph.md` defines `ctr:graph@v1`. It holds the
+2. `.agent/contracts/graph.md` defines `ctr:graph@v2`. It holds the
    TypeScript data model, the JSON export format, and the `ProjectStore`
    interface. Treat the contract as read-only. Changing it is a contract
    change.
@@ -68,7 +68,7 @@ The design tree holds the full rationale for each decision. The file
 
 ## Working rules
 
-- Implement against `ctr:graph@v1` as written. If the implementation needs
+- Implement against `ctr:graph@v2` as written. If the implementation needs
   different shapes, stop and report a contract conflict. Do not edit the
   contract locally. The coordinator owns spec and contract changes. Bump
   the version number on every change. Run a Tier 2 verifier pass before
@@ -84,6 +84,15 @@ The design tree holds the full rationale for each decision. The file
   suppressions to force a pass. Current commands: `npm run lint`,
   `npm run typecheck`, `npm run test` / `npm run test:coverage` (Vitest),
   and `npm run build` (runs `tsc && vite build`).
+- Coverage gates are tiered in `vite.config.ts`: a global floor plus
+  strict per-glob thresholds on critical paths (currently
+  `src/store.ts` at 90-95%). Only ratchet thresholds upward as coverage
+  improves. Never lower a threshold, exclude a file, or add an ignore
+  comment to make coverage pass; add tests instead. The global floor
+  is 90-95% now that the `src/main.ts` bootstrap is covered by DOM
+  tests (`src/main.test.ts`); keep `src/main.ts` thin so new logic
+  lands in testable modules, and raise gates as Canvas/Outline tests
+  land.
 - Update the spec and contract when behavior changes. The coordinator does
   that work. Add glossary terms as they settle. Update `README.md` and
   `DESIGN.md` where they describe the changed behavior. Record non-obvious
@@ -95,11 +104,54 @@ The design tree holds the full rationale for each decision. The file
 1. [x] Scaffold the PWA shell in vanilla TypeScript (Vite dev tooling,
    `idb` runtime dependency for IndexedDB). Wire up initial tokens and
    theme variables from `DESIGN.md`.
-2. Build the `ctr:graph@v1` data layer. Use IndexedDB for storage. Use one
+2. Build the `ctr:graph@v2` data layer. Use IndexedDB for storage. Use one
    JSON file per Project for export and import. Test graph operations and
    the export-import round trip.
 3. Add the domain operations. Then build the Canvas and Outline interface
    from `DESIGN.md`.
-4. Run the acceptance checks from `spec:node-graph@v1`. The checks include
+4. Run the acceptance checks from `spec:node-graph@v2`. The checks include
    typecheck, lint, tests, a 1,000-Node interaction test, and an offline
    test.
+
+## Repository layout
+
+<!-- project-inventory:start -->
+```json
+{
+  "file_count": 24,
+  "structure": {
+    ".agent": [
+      ".agent/contracts/README.md",
+      ".agent/contracts/graph.md",
+      ".agent/decisions.log",
+      ".agent/design-tree.json",
+      ".agent/glossary.md",
+      ".agent/spec.md",
+      ".agent/tree.json"
+    ],
+    "(root)": [
+      "AGENTS.md",
+      "DESIGN.md",
+      "README.md",
+      "eslint.config.js",
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts"
+    ],
+    "src": [
+      "src/contracts.test.ts",
+      "src/contracts.ts",
+      "src/main-bootstrap-error.test.ts",
+      "src/main.test.ts",
+      "src/main.ts",
+      "src/store-migration-empty.test.ts",
+      "src/store-migration.test.ts",
+      "src/store-open-failure.test.ts",
+      "src/store.test.ts",
+      "src/store.ts"
+    ]
+  },
+  "note": "Per-file definitions live in README.md project inventory. Run scripts/generate-project-manifest.py to refresh."
+}
+```
+<!-- project-inventory:end -->

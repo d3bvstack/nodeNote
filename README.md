@@ -37,7 +37,7 @@ holds the full definitions.
 
 ## Planned scope for version 1
 
-The list comes from the frozen scope in `spec:node-graph@v1`.
+The list comes from the frozen scope in `spec:node-graph@v2`.
 
 - Many Projects in one app. Each Project has one Canvas and one Outline
   view.
@@ -86,10 +86,10 @@ The confirmed decisions set the stack.
   tokens, themes, layout, and component anatomy. The design direction is
   Editorial Cartography. The themes are Warm Parchment for light mode and
   Archival Obsidian for dark mode.
-- [`.agent/spec.md`](.agent/spec.md) holds `spec:node-graph@v1`. It
+- [`.agent/spec.md`](.agent/spec.md) holds `spec:node-graph@v2`. It
   states the goals, invariants, non-goals, and acceptance criteria.
 - [`.agent/contracts/graph.md`](.agent/contracts/graph.md) holds
-  `ctr:graph@v1`. It defines the TypeScript data model, the export
+  `ctr:graph@v2`. It defines the TypeScript data model, the export
   format, and the storage interface.
 - [`.agent/design-tree.json`](.agent/design-tree.json) holds the confirmed
   design tree `node-graph`. Each settled decision has a rationale.
@@ -101,12 +101,180 @@ The confirmed decisions set the stack.
 The spec and contract govern where documents disagree. `DESIGN.md`
 governs visual details only.
 
+<!-- project-inventory:start -->
+```json
+{
+  "project": "node-graph",
+  "version": "0.1.0",
+  "file_count": 24,
+  "structure": {
+    ".agent": [
+      ".agent/contracts/README.md",
+      ".agent/contracts/graph.md",
+      ".agent/decisions.log",
+      ".agent/design-tree.json",
+      ".agent/glossary.md",
+      ".agent/spec.md",
+      ".agent/tree.json"
+    ],
+    "(root)": [
+      "AGENTS.md",
+      "DESIGN.md",
+      "README.md",
+      "eslint.config.js",
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts"
+    ],
+    "src": [
+      "src/contracts.test.ts",
+      "src/contracts.ts",
+      "src/main-bootstrap-error.test.ts",
+      "src/main.test.ts",
+      "src/main.ts",
+      "src/store-migration-empty.test.ts",
+      "src/store-migration.test.ts",
+      "src/store-open-failure.test.ts",
+      "src/store.test.ts",
+      "src/store.ts"
+    ]
+  },
+  "files": [
+    {
+      "path": ".agent/contracts/README.md",
+      "kind": "ledger",
+      "purpose": "Contract directory notes for frozen interface artifacts."
+    },
+    {
+      "path": ".agent/contracts/graph.md",
+      "kind": "ledger",
+      "purpose": "Frozen ctr:graph@v2 contract (types, export format, store interface)."
+    },
+    {
+      "path": ".agent/decisions.log",
+      "kind": "ledger",
+      "purpose": "Append-only architecture/design decision log."
+    },
+    {
+      "path": ".agent/design-tree.json",
+      "kind": "ledger",
+      "purpose": "Confirmed design decision tree; mutate via scripts only."
+    },
+    {
+      "path": ".agent/glossary.md",
+      "kind": "ledger",
+      "purpose": "Canonical project terminology."
+    },
+    {
+      "path": ".agent/spec.md",
+      "kind": "ledger",
+      "purpose": "Frozen spec:node-graph@v2 goals, invariants, non-goals, acceptance criteria."
+    },
+    {
+      "path": ".agent/tree.json",
+      "kind": "ledger",
+      "purpose": "Coordinator task/verification ledger for agent work."
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "doc",
+      "purpose": "Repository agent/contributor instructions and governance rules."
+    },
+    {
+      "path": "DESIGN.md",
+      "kind": "doc",
+      "purpose": "Visual design guidance (tokens, layout, component anatomy)."
+    },
+    {
+      "path": "README.md",
+      "kind": "doc",
+      "purpose": "Project overview, scope, stack, and development status for humans."
+    },
+    {
+      "path": "eslint.config.js",
+      "kind": "config",
+      "purpose": "ESLint flat config for TypeScript linting."
+    },
+    {
+      "path": "package.json",
+      "kind": "config",
+      "purpose": "NPM package metadata, scripts, and dependency declarations."
+    },
+    {
+      "path": "src/contracts.test.ts",
+      "kind": "test",
+      "purpose": "Tests for ctr:graph@v2 type/contract helpers."
+    },
+    {
+      "path": "src/contracts.ts",
+      "kind": "source",
+      "purpose": "Shared ctr:graph@v2 types and contract constants."
+    },
+    {
+      "path": "src/main-bootstrap-error.test.ts",
+      "kind": "test",
+      "purpose": "Tests for bootstrap error handling UI path."
+    },
+    {
+      "path": "src/main.test.ts",
+      "kind": "test",
+      "purpose": "DOM/bootstrap integration tests for app shell behavior."
+    },
+    {
+      "path": "src/main.ts",
+      "kind": "source",
+      "purpose": "App bootstrap: theme, store wiring, and initial UI actions."
+    },
+    {
+      "path": "src/store-migration-empty.test.ts",
+      "kind": "test",
+      "purpose": "Tests for store migration behavior on empty/missing data."
+    },
+    {
+      "path": "src/store-migration.test.ts",
+      "kind": "test",
+      "purpose": "Tests for IndexedDB schema migration behavior."
+    },
+    {
+      "path": "src/store-open-failure.test.ts",
+      "kind": "test",
+      "purpose": "Tests for IndexedDB open failure handling."
+    },
+    {
+      "path": "src/store.test.ts",
+      "kind": "test",
+      "purpose": "ProjectStore behavior and export/import round-trip tests."
+    },
+    {
+      "path": "src/store.ts",
+      "kind": "source",
+      "purpose": "IndexedDB-backed ProjectStore implementation and persistence helpers."
+    },
+    {
+      "path": "tsconfig.json",
+      "kind": "config",
+      "purpose": "TypeScript compiler configuration."
+    },
+    {
+      "path": "vite.config.ts",
+      "kind": "file",
+      "purpose": "Vite/Vitest build, test, and coverage configuration."
+    }
+  ]
+}
+```
+<!-- project-inventory:end -->
+
 ## Development status
 
 A minimal PWA shell exists. It includes the Vite/TypeScript toolchain,
-the `ctr:graph@v1` type definitions, an IndexedDB-backed `ProjectStore`
-wrapper, and a bootstrap UI with project create/load actions. The data
-layer, domain operations, and Canvas/Outline UI are still pending.
+the `ctr:graph@v2` type definitions, an IndexedDB-backed `ProjectStore`
+wrapper, and a bootstrap UI with project create/load actions. The
+`ProjectStore` slice is covered end to end by automated tests: save,
+load, list, delete, and a lossless export→import→export round trip with
+format/version rejection on import. Domain operations (Node/Edge
+editing, wiki-links, Status rules) and the Canvas/Outline UI are still
+pending.
 
 Run locally:
 
@@ -124,20 +292,26 @@ npm run test:coverage
 npm run build
 ```
 
+`npm run test:coverage` enforces tiered coverage thresholds from
+`vite.config.ts`: a 90-95% global floor (the bootstrap UI is covered
+by DOM tests) plus strict gates on critical paths such as the
+ProjectStore.
+
 Next steps:
 
 1. [x] Create the PWA shell in vanilla TypeScript. Wire up the initial
    tokens and theme variables from `DESIGN.md`.
-2. [ ] Implement the `ctr:graph@v1` data layer. Add the IndexedDB store.
-   Add JSON export and import. Test graph operations and the export-import
-   round trip.
+2. [ ] Implement the `ctr:graph@v2` data layer. The IndexedDB store and
+   JSON export/import are done and tested, including the export-import
+   round trip. Graph operations (Node/Edge create/edit) are still pending.
 3. [ ] Add the domain operations. They cover Node and Edge editing,
    wiki-links, Status, Group frames, and undo and redo.
 4. [ ] Build the Canvas and Outline interface.
-5. [ ] Run the acceptance checks from `spec:node-graph@v1`. The checks
+5. [ ] Run the acceptance checks from `spec:node-graph@v2`. The checks
    include typecheck, lint, tests, a 1,000-Node interaction test, and an
    offline test.
 
 ## License
 
 No license has been chosen yet.
+

@@ -35,14 +35,25 @@ export default defineConfig({
       reportsDirectory: "coverage",
       include: ["src/**/*.ts"],
       exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"],
-      // Baseline (vitest 4 / v8): only src/contracts.ts runtime constant is
-      // exercised by the smoke test; main/store have no tests yet. Ratchet
-      // upward as data-layer tests land (AGENTS.md next steps).
+      // Tiered gates: a high global floor plus strict per-glob gates on
+      // critical paths, where a coverage miss usually means an untested
+      // failure mode (import rejection, migration salvage, open retry).
+      // src/main.ts bootstrap is covered by DOM tests (src/main.test.ts).
+      // Only ratchet thresholds upward as coverage improves; never lower
+      // them or exclude files to make a check pass. Add further globs
+      // (domain operations, UI modules) as those layers land, and keep
+      // src/main.ts thin so new logic lands in testable modules.
       thresholds: {
-        lines: 1,
-        functions: 0,
-        branches: 0,
-        statements: 1,
+        lines: 95,
+        functions: 95,
+        branches: 90,
+        statements: 95,
+        "src/store.ts": {
+          lines: 95,
+          functions: 95,
+          branches: 90,
+          statements: 95,
+        },
       },
     },
   },

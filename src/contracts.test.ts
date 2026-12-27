@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SEEDED_EDGE_TYPES } from "./contracts";
 import type { Project, ProjectGraph } from "./contracts";
 
-describe("ctr:graph@v1 seeded edge types", () => {
+describe("ctr:graph@v2 seeded edge types", () => {
   it("defines the six seeded edge types with stable ids", () => {
     expect(SEEDED_EDGE_TYPES.map((t) => t.id)).toEqual([
       "causes",
@@ -29,7 +29,7 @@ describe("ctr:graph@v1 seeded edge types", () => {
   });
 });
 
-describe("ctr:graph@v1 shape smoke", () => {
+describe("ctr:graph@v2 shape smoke", () => {
   it("constructs a minimal valid project graph shape", () => {
     const now = "2026-01-01T00:00:00.000Z";
     const project: Project = {

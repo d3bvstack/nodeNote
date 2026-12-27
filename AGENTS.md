@@ -118,7 +118,7 @@ The design tree holds the full rationale for each decision. The file
 <!-- project-inventory:start -->
 ```json
 {
-  "file_count": 24,
+  "file_count": 30,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -144,11 +144,17 @@ The design tree holds the full rationale for each decision. The file
       "src/main-bootstrap-error.test.ts",
       "src/main.test.ts",
       "src/main.ts",
+      "src/outline.test.ts",
+      "src/outline.ts",
       "src/store-migration-empty.test.ts",
       "src/store-migration.test.ts",
       "src/store-open-failure.test.ts",
       "src/store.test.ts",
-      "src/store.ts"
+      "src/store.ts",
+      "src/styles.css",
+      "src/workspace-extra.test.ts",
+      "src/workspace.test.ts",
+      "src/workspace.ts"
     ]
   },
   "note": "Per-file definitions live in README.md project inventory. Run scripts/generate-project-manifest.py to refresh."

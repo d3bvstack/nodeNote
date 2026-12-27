@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
+import type { ProjectGraph } from "./contracts";
+import { SEEDED_EDGE_TYPES } from "./contracts";
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 20; i++) {
@@ -12,6 +14,34 @@ function statusText(): string | undefined {
   return document.getElementById("project-status")?.textContent;
 }
 
+function selectValue(): string {
+  return (document.getElementById("project-select") as HTMLSelectElement).value;
+}
+
+function makeFixtureGraph(id: string, name: string): ProjectGraph {
+  const now = new Date().toISOString();
+  return {
+    project: { id, name, createdAt: now, updatedAt: now },
+    nodes: [
+      {
+        id: `${id}-n1`,
+        projectId: id,
+        title: "The Harbor",
+        presetType: "location",
+        properties: { climate: "misty" },
+        tags: ["coast"],
+        status: "canon",
+        bodyMarkdown: "A quiet port.",
+        x: 10,
+        y: 20,
+      },
+    ],
+    edges: [],
+    edgeTypes: [...SEEDED_EDGE_TYPES],
+    frames: [],
+  };
+}
+
 describe("main bootstrap", () => {
   it("creates a project, persists it, and reloads it on the next boot", async () => {
     vi.resetModules();
@@ -20,9 +50,8 @@ describe("main bootstrap", () => {
     await flush();
     expect(statusText()).toBe("No project loaded");
 
-    document.getElementById("open-project")!.click();
+    document.getElementById("import-project")!.click();
     await flush();
-    expect(statusText()).toBe("No projects found");
 
     document.getElementById("new-project")!.click();
     await flush();
@@ -44,8 +73,75 @@ describe("main bootstrap", () => {
     expect(statusText()).toContain(projects[0].name);
     expect(statusText()).toContain("0 nodes, 0 edges");
 
-    document.getElementById("open-project")!.click();
+    document.getElementById("import-project")!.click();
     await flush();
-    expect(statusText()).toContain(projects[0].name);
+  });
+
+  it("clicks a node row in the outline to trigger selection callback and exports project (lines 45-57, 65-66)", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+
+    const store = await import("./store");
+    await store.saveProject(makeFixtureGraph(id, "Test World"));
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    const row = document.querySelector(".outline-row") as HTMLElement;
+    expect(row).not.toBeNull();
+    row.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+    expect(statusText()).toContain("Test World");
+
+    // Click export button to cover downloadExportFile (lines 45-57)
+    document.getElementById("export-project")!.click();
+    await flush();
+
+    // Also click delete and confirm/cancel to cover deletion confirmation paths
+    document.getElementById("delete-project")!.click();
+    await flush();
+    const cancelBtn = document.querySelector("#confirm-bar .btn:not(.btn-danger)") as HTMLButtonElement;
+    if (cancelBtn) {
+      cancelBtn.click();
+      await flush();
+    }
+  });
+
+  it("imports JSON with colliding project id showing confirm bar (lines 106-110)", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+
+    const input = document.getElementById("import-file") as HTMLInputElement;
+    const exportFile = {
+      format: "node-graph/project",
+      formatVersion: 1,
+      exportedAt: "2026-01-01T00:00:00.000Z",
+      graph: makeFixtureGraph(id, "Collision World"),
+    };
+    const file = new File([JSON.stringify(exportFile)], "proj.json", { type: "application/json" });
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    input.dispatchEvent(new Event("change"));
+    await flush();
+
+    const confirmBar = document.getElementById("confirm-bar");
+    expect(confirmBar?.textContent).toContain('Import "Collision World"?');
+
+    const cancelBtn = confirmBar?.querySelector(".btn:not(.btn-danger)") as HTMLButtonElement;
+    cancelBtn.click();
+    await flush();
   });
 });

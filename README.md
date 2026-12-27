@@ -106,7 +106,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 24,
+  "file_count": 30,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -132,11 +132,17 @@ governs visual details only.
       "src/main-bootstrap-error.test.ts",
       "src/main.test.ts",
       "src/main.ts",
+      "src/outline.test.ts",
+      "src/outline.ts",
       "src/store-migration-empty.test.ts",
       "src/store-migration.test.ts",
       "src/store-open-failure.test.ts",
       "src/store.test.ts",
-      "src/store.ts"
+      "src/store.ts",
+      "src/styles.css",
+      "src/workspace-extra.test.ts",
+      "src/workspace.test.ts",
+      "src/workspace.ts"
     ]
   },
   "files": [
@@ -226,6 +232,16 @@ governs visual details only.
       "purpose": "App bootstrap: theme, store wiring, and initial UI actions."
     },
     {
+      "path": "src/outline.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the read-only Outline DOM renderer: nodes/edges sections, selection, empty states, role=option rows, aria-selected, textContent only rendering."
+    },
+    {
+      "path": "src/outline.ts",
+      "kind": "source",
+      "purpose": "Read-only DOM renderer for Nodes and Edges in the Outline view: interfaces, click listener on row elements, row creation/meta, edge type display, selection handling."
+    },
+    {
       "path": "src/store-migration-empty.test.ts",
       "kind": "test",
       "purpose": "Tests for store migration behavior on empty/missing data."
@@ -249,6 +265,26 @@ governs visual details only.
       "path": "src/store.ts",
       "kind": "source",
       "purpose": "IndexedDB-backed ProjectStore implementation and persistence helpers."
+    },
+    {
+      "path": "src/styles.css",
+      "kind": "file",
+      "purpose": "Stylesheet implementing DESIGN.md semantic tokens (light/dark surfaces, text, borders, interactive, edges, node presets, status, focus rings), typography/spacing/radius tokens, component layout for header, Outline, alerts/confirm bars, WCAG 2.2 AA contrast, min-height targets, reduced motion."
+    },
+    {
+      "path": "src/workspace-extra.test.ts",
+      "kind": "test",
+      "purpose": "Additional edge-case tests for workspace state controller (localStorage errors, load failure fallbacks, export failures, import confirmation error handling)."
+    },
+    {
+      "path": "src/workspace.test.ts",
+      "kind": "test",
+      "purpose": "Tests for workspace controller: active project persistence via localStorage with reload fallback, create/switch/delete projects, export/import round-trip and invalid import rejection with alert."
+    },
+    {
+      "path": "src/workspace.ts",
+      "kind": "source",
+      "purpose": "Workspace state controller: create/switch/delete/export/import Projects, active ID preference in localStorage with try/catch fallback, import collision confirmation, state mutations notify subscribers."
     },
     {
       "path": "tsconfig.json",

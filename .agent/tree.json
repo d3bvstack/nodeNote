@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-26T17:31:52.431Z",
+  "updated_at": "2026-12-27T11:11:52.886Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -243,6 +243,88 @@
       "verdict": "PASS",
       "log_ref": null,
       "summary": "VER PASS"
+    },
+    "sub-04.a": {
+      "id": "sub-04.a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Implement DESIGN.md semantic-token CSS, index.html stylesheet link, and the read-only Outline DOM renderer with empty states and tests",
+      "deps": [],
+      "rw": [
+        "src/styles.css",
+        "index.html",
+        "src/outline.ts",
+        "src/outline.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "DESIGN.md",
+        "package.json",
+        "vite.config.ts",
+        "tsconfig.json",
+        "eslint.config.js",
+        "src/contracts.ts",
+        "src/store.ts",
+        "src/main.ts"
+      ],
+      "refs": [
+        "artifact:issue4-interfaces",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-020-views-scope",
+        "DESIGN.md#L84-L155",
+        "DESIGN.md#L264-L293",
+        "src/contracts.ts"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "5/5"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-04.b": {
+      "id": "sub-04.b",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Implement the Project workspace controller (create/switch/delete/reload active ID, export/import with collision confirmation) and tests",
+      "deps": [],
+      "rw": [
+        "src/workspace.ts",
+        "src/workspace.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "README.md",
+        "DESIGN.md",
+        "package.json",
+        "vite.config.ts",
+        "tsconfig.json",
+        "eslint.config.js",
+        "src/contracts.ts",
+        "src/store.ts",
+        "src/main.ts"
+      ],
+      "refs": [
+        "artifact:issue4-interfaces",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-007-project-unit",
+        "design:node-graph/dec-014-persistence-mechanism-and-format",
+        "src/store.ts",
+        "src/contracts.ts"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": null,
+      "log_ref": null,
+      "summary": "child execution failed"
     }
   }
 }

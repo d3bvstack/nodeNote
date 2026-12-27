@@ -37,7 +37,7 @@ holds the full definitions.
 
 ## Planned scope for version 1
 
-The list comes from the frozen scope in `spec:node-graph@v1`.
+The list comes from the frozen scope in `spec:node-graph@v2`.
 
 - Many Projects in one app. Each Project has one Canvas and one Outline
   view.
@@ -86,10 +86,10 @@ The confirmed decisions set the stack.
   tokens, themes, layout, and component anatomy. The design direction is
   Editorial Cartography. The themes are Warm Parchment for light mode and
   Archival Obsidian for dark mode.
-- [`.agent/spec.md`](.agent/spec.md) holds `spec:node-graph@v1`. It
+- [`.agent/spec.md`](.agent/spec.md) holds `spec:node-graph@v2`. It
   states the goals, invariants, non-goals, and acceptance criteria.
 - [`.agent/contracts/graph.md`](.agent/contracts/graph.md) holds
-  `ctr:graph@v1`. It defines the TypeScript data model, the export
+  `ctr:graph@v2`. It defines the TypeScript data model, the export
   format, and the storage interface.
 - [`.agent/design-tree.json`](.agent/design-tree.json) holds the confirmed
   design tree `node-graph`. Each settled decision has a rationale.
@@ -148,7 +148,7 @@ governs visual details only.
     {
       "path": ".agent/contracts/graph.md",
       "kind": "ledger",
-      "purpose": "Frozen ctr:graph@v1 contract (types, export format, store interface)."
+      "purpose": "Frozen ctr:graph@v2 contract (types, export format, store interface)."
     },
     {
       "path": ".agent/decisions.log",
@@ -168,7 +168,7 @@ governs visual details only.
     {
       "path": ".agent/spec.md",
       "kind": "ledger",
-      "purpose": "Frozen spec:node-graph@v1 goals, invariants, non-goals, acceptance criteria."
+      "purpose": "Frozen spec:node-graph@v2 goals, invariants, non-goals, acceptance criteria."
     },
     {
       "path": ".agent/tree.json",
@@ -203,12 +203,12 @@ governs visual details only.
     {
       "path": "src/contracts.test.ts",
       "kind": "test",
-      "purpose": "Tests for ctr:graph@v1 type/contract helpers."
+      "purpose": "Tests for ctr:graph@v2 type/contract helpers."
     },
     {
       "path": "src/contracts.ts",
       "kind": "source",
-      "purpose": "Shared ctr:graph@v1 types and contract constants."
+      "purpose": "Shared ctr:graph@v2 types and contract constants."
     },
     {
       "path": "src/main-bootstrap-error.test.ts",
@@ -268,7 +268,7 @@ governs visual details only.
 ## Development status
 
 A minimal PWA shell exists. It includes the Vite/TypeScript toolchain,
-the `ctr:graph@v1` type definitions, an IndexedDB-backed `ProjectStore`
+the `ctr:graph@v2` type definitions, an IndexedDB-backed `ProjectStore`
 wrapper, and a bootstrap UI with project create/load actions. The
 `ProjectStore` slice is covered end to end by automated tests: save,
 load, list, delete, and a lossless export→import→export round trip with
@@ -301,13 +301,13 @@ Next steps:
 
 1. [x] Create the PWA shell in vanilla TypeScript. Wire up the initial
    tokens and theme variables from `DESIGN.md`.
-2. [ ] Implement the `ctr:graph@v1` data layer. The IndexedDB store and
+2. [ ] Implement the `ctr:graph@v2` data layer. The IndexedDB store and
    JSON export/import are done and tested, including the export-import
    round trip. Graph operations (Node/Edge create/edit) are still pending.
 3. [ ] Add the domain operations. They cover Node and Edge editing,
    wiki-links, Status, Group frames, and undo and redo.
 4. [ ] Build the Canvas and Outline interface.
-5. [ ] Run the acceptance checks from `spec:node-graph@v1`. The checks
+5. [ ] Run the acceptance checks from `spec:node-graph@v2`. The checks
    include typecheck, lint, tests, a 1,000-Node interaction test, and an
    offline test.
 

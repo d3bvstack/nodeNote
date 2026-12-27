@@ -14,7 +14,7 @@ prose. Version 1 has no backend, no accounts, and no sync.
 
 Status. The design is confirmed and frozen. A minimal PWA shell is
 scaffolded on branch `pwa-shell-scaffold` (Vite + vanilla TypeScript,
-`ctr:graph@v1` types, IndexedDB store wrapper, bootstrap UI). The data
+`ctr:graph@v2` types, IndexedDB store wrapper, bootstrap UI). The data
 layer, domain operations, and Canvas/Outline UI are not built yet. The
 development status section in `README.md` lists the next steps.
 
@@ -22,10 +22,10 @@ development status section in `README.md` lists the next steps.
 
 Use these sources in this order.
 
-1. `.agent/spec.md` defines `spec:node-graph@v1`. It holds the goals,
+1. `.agent/spec.md` defines `spec:node-graph@v2`. It holds the goals,
    invariants, non-goals, and acceptance criteria. Bump the version number
    on every change. Never edit a versioned section in place.
-2. `.agent/contracts/graph.md` defines `ctr:graph@v1`. It holds the
+2. `.agent/contracts/graph.md` defines `ctr:graph@v2`. It holds the
    TypeScript data model, the JSON export format, and the `ProjectStore`
    interface. Treat the contract as read-only. Changing it is a contract
    change.
@@ -68,7 +68,7 @@ The design tree holds the full rationale for each decision. The file
 
 ## Working rules
 
-- Implement against `ctr:graph@v1` as written. If the implementation needs
+- Implement against `ctr:graph@v2` as written. If the implementation needs
   different shapes, stop and report a contract conflict. Do not edit the
   contract locally. The coordinator owns spec and contract changes. Bump
   the version number on every change. Run a Tier 2 verifier pass before
@@ -104,12 +104,12 @@ The design tree holds the full rationale for each decision. The file
 1. [x] Scaffold the PWA shell in vanilla TypeScript (Vite dev tooling,
    `idb` runtime dependency for IndexedDB). Wire up initial tokens and
    theme variables from `DESIGN.md`.
-2. Build the `ctr:graph@v1` data layer. Use IndexedDB for storage. Use one
+2. Build the `ctr:graph@v2` data layer. Use IndexedDB for storage. Use one
    JSON file per Project for export and import. Test graph operations and
    the export-import round trip.
 3. Add the domain operations. Then build the Canvas and Outline interface
    from `DESIGN.md`.
-4. Run the acceptance checks from `spec:node-graph@v1`. The checks include
+4. Run the acceptance checks from `spec:node-graph@v2`. The checks include
    typecheck, lint, tests, a 1,000-Node interaction test, and an offline
    test.
 

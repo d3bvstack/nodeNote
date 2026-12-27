@@ -1,9 +1,9 @@
 # Contracts
 
-## graph@v1
+## graph@v2
 
 Shared data model, export format, and storage interface for
-`spec:node-graph@v1`. Coordinator-owned; subagents treat it as
+`spec:node-graph@v2`. Coordinator-owned; subagents treat it as
 read-only truth and escalate `blk.k: "contract_conflict"` instead of
 editing it. Bump to `graph@v2` on any breaking change.
 
@@ -114,13 +114,15 @@ interface ProjectStore {
 }
 ```
 
-Invariants enforced by tests (see `spec:node-graph@v1` Acceptance):
+Invariants enforced by tests / runtime validation (see `spec:node-graph@v2`):
 
 - No `GraphEdge` references a Node outside its own `projectId`.
+- `GraphEdge.sourceId` / `targetId` must reference Nodes in the same Project, and `typeId` must reference an `EdgeTypeDef.id` present in the graph.
+- Node/edge/frame records carry required scalar fields with contract types; IDs are non-empty strings and unique within their collection.
 - Wiki-link rule: `[[Title]]` resolving to an existing Node
   creates/updates exactly the `mentions` Edge semantics in
   `dec-015`; unresolved titles create Nodes only on explicit confirm;
   editing body text never deletes an Edge.
 - `status` transitions are author-initiated only; no code path in
   v1 sets or suggests `conflict`.
-- Export → import → export preserves all IDs and fields losslessly.
+- Export → import → export preserves all IDs and fields losslessly, including contract-shaped string metadata.

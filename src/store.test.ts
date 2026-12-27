@@ -19,7 +19,7 @@ import {
   saveProject,
 } from "./store";
 
-// Rich fixture: every ctr:graph@v1 field exercised, including nested
+// Rich fixture: every ctr:graph@v2 field exercised, including nested
 // JsonValue properties, multiple edges between the same pair, a custom
 // edge type alongside the seeded set, and a group frame.
 function makeGraph(projectId: string, name: string): ProjectGraph {
@@ -146,6 +146,16 @@ describe("ProjectStore save/load/list/delete", () => {
     await expect(loadProject(graph.project.id)).resolves.toEqual(graph);
   });
 
+  it("rejects saving an invalid graph shape", async () => {
+    const graph = makeGraph("p-save-invalid", "Invalid Save");
+    const bad = {
+      ...structuredClone(graph),
+      nodes: [{ ...graph.nodes[0], status: "maybe" }],
+    } as unknown as ProjectGraph;
+    await expect(saveProject(bad)).rejects.toThrow(/invalid/i);
+    await expect(loadProject(graph.project.id)).resolves.toBeNull();
+  });
+
   it("lists saved projects as Project records sorted by name", async () => {
     const zeta = makeGraph("p-list-zeta", "Zeta");
     const alpha = makeGraph("p-list-alpha", "Alpha");
@@ -261,15 +271,13 @@ describe("ProjectStore export/import", () => {
         },
       ],
       [
-        "whitespace-only project id",
+        "non-string project id",
         {
           ...valid,
-          graph: { ...structuredClone(graph), project: { ...graph.project, id: "   " } },
+          graph: { ...structuredClone(graph), project: { ...graph.project, id: 1 } },
         },
       ],
       ["non-string exportedAt", { ...valid, exportedAt: 42 }],
-      ["empty exportedAt", { ...valid, exportedAt: "" }],
-      ["whitespace-only exportedAt", { ...valid, exportedAt: "   " }],
       ["missing exportedAt", { ...valid, exportedAt: undefined }],
       [
         "missing project name",
@@ -318,32 +326,92 @@ describe("ProjectStore export/import", () => {
         { ...valid, graph: { ...structuredClone(graph), frames: null } },
       ],
       [
-        "blank project name",
+        "node missing required field",
         {
           ...valid,
           graph: {
             ...structuredClone(graph),
-            project: { ...graph.project, name: "   " },
+            nodes: [{ ...graph.nodes[0], title: 123 }],
           },
         },
       ],
       [
-        "empty project createdAt",
+        "node invalid status",
         {
           ...valid,
           graph: {
             ...structuredClone(graph),
-            project: { ...graph.project, createdAt: "" },
+            nodes: [{ ...graph.nodes[0], status: "maybe" }],
           },
         },
       ],
       [
-        "whitespace-only project updatedAt",
+        "node projectId mismatch",
         {
           ...valid,
           graph: {
             ...structuredClone(graph),
-            project: { ...graph.project, updatedAt: "\t \n" },
+            nodes: [{ ...graph.nodes[0], projectId: "other" }],
+          },
+        },
+      ],
+      [
+        "duplicate node ids",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            nodes: [graph.nodes[0], { ...graph.nodes[1], id: graph.nodes[0].id }],
+          },
+        },
+      ],
+      [
+        "edge broken source reference",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            edges: [{ ...graph.edges[0], sourceId: "missing" }],
+          },
+        },
+      ],
+      [
+        "edge broken type reference",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            edges: [{ ...graph.edges[0], typeId: "missing-type" }],
+          },
+        },
+      ],
+      [
+        "edge projectId mismatch",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            edges: [{ ...graph.edges[0], projectId: "other" }],
+          },
+        },
+      ],
+      [
+        "frame invalid shape",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            frames: [{ ...graph.frames[0], width: "wide" }],
+          },
+        },
+      ],
+      [
+        "frame projectId mismatch",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            frames: [{ ...graph.frames[0], projectId: "other" }],
           },
         },
       ],

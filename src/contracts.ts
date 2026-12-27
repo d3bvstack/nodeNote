@@ -1,4 +1,4 @@
-// TypeScript types matching .agent/contracts/graph.md `ctr:graph@v1`
+// TypeScript types matching .agent/contracts/graph.md `ctr:graph@v2`
 
 // Identifiers are opaque unique strings (UUID or equivalent), stable
 // across export/import round-trips.
@@ -58,7 +58,7 @@ export interface GraphEdge {
   // Multiple edges between the same pair (even same type) are legal.
 }
 
-// Seeded edge types - from ctr:graph@v1 (exported as value for runtime use)
+// Seeded edge types - from ctr:graph@v2 (exported as value for runtime use)
 export const SEEDED_EDGE_TYPES: EdgeTypeDef[] = [
   { id: "causes",      name: "causes",      directedByDefault: true,  builtin: true },
   { id: "located-in",  name: "located in",  directedByDefault: true,  builtin: true },

@@ -72,10 +72,11 @@ describe("ProjectStore v1 -> v2 migration", () => {
     });
     await seed.put(STORE_NAME, { id: "p-legacy-shapeless", nodes: [] });
     await seed.put(STORE_NAME, { ...bareGraph, id: bareGraph.project.id });
-    // Records whose graph fails the same shape validation import applies
-    // (non-blank name/createdAt/updatedAt strings, array nodes/edges/
-    // edgeTypes/frames) are unsalvageable: migration must skip them
-    // instead of persisting malformed data listProjects() would crash on.
+    // Records whose graph fails the same structural validation import
+    // applies (string id/name/createdAt/updatedAt, valid node/edge/frame
+    // records, referential integrity) are unsalvageable: migration must
+    // skip them instead of persisting malformed data listProjects() or
+    // consumers would crash on.
     await seed.put(STORE_NAME, {
       id: "p-legacy-bad-name",
       project: { id: "p-legacy-bad-name", name: 42, createdAt: now, updatedAt: now },
@@ -100,7 +101,7 @@ describe("ProjectStore v1 -> v2 migration", () => {
       edgeTypes: [],
       frames: [],
     });
-    // Blank createdAt / updatedAt fail the same check import applies.
+    // Blank createdAt / updatedAt are contract-shaped strings and remain salvageable.
     await seed.put(STORE_NAME, {
       id: "p-legacy-blank-createdat",
       project: { id: "p-legacy-blank-createdat", name: "Blank createdAt", createdAt: "", updatedAt: now },
@@ -154,17 +155,18 @@ describe("ProjectStore v1 -> v2 migration", () => {
 
     const blankExportedAtMigrated = await exportProject("p-legacy-wrapped-blank-exportedat");
     expect(blankExportedAtMigrated).not.toBeNull();
-    expect(typeof blankExportedAtMigrated?.exportedAt).toBe("string");
-    expect(blankExportedAtMigrated?.exportedAt.trim()).not.toBe("");
+    // Contract-shaped string is preserved losslessly, even if blank.
+    expect(blankExportedAtMigrated?.exportedAt).toBe("");
 
     await expect(loadProject("p-legacy-projectless")).resolves.toBeNull();
     await expect(loadProject("p-legacy-bare-projectless")).resolves.toBeNull();
     await expect(loadProject("p-legacy-shapeless")).resolves.toBeNull();
     await expect(loadProject("p-legacy-bad-name")).resolves.toBeNull();
-    await expect(loadProject("p-legacy-blank-name")).resolves.toBeNull();
+    // Blank strings are contract-shaped strings and are salvageable.
+    await expect(loadProject("p-legacy-blank-name")).resolves.not.toBeNull();
     await expect(loadProject("p-legacy-bad-nodes")).resolves.toBeNull();
-    await expect(loadProject("p-legacy-blank-createdat")).resolves.toBeNull();
-    await expect(loadProject("p-legacy-blank-updatedat")).resolves.toBeNull();
+    await expect(loadProject("p-legacy-blank-createdat")).resolves.not.toBeNull();
+    await expect(loadProject("p-legacy-blank-updatedat")).resolves.not.toBeNull();
     await expect(loadProject("p-legacy-wrapped-bad-edges")).resolves.toBeNull();
 
     const listed = await listProjects();
@@ -174,10 +176,10 @@ describe("ProjectStore v1 -> v2 migration", () => {
     expect(listed.map((p) => p.id)).not.toContain("p-legacy-bare-projectless");
     expect(listed.map((p) => p.id)).not.toContain("p-legacy-shapeless");
     expect(listed.map((p) => p.id)).not.toContain("p-legacy-bad-name");
-    expect(listed.map((p) => p.id)).not.toContain("p-legacy-blank-name");
+    expect(listed.map((p) => p.id)).toContain("p-legacy-blank-name");
     expect(listed.map((p) => p.id)).not.toContain("p-legacy-bad-nodes");
-    expect(listed.map((p) => p.id)).not.toContain("p-legacy-blank-createdat");
-    expect(listed.map((p) => p.id)).not.toContain("p-legacy-blank-updatedat");
+    expect(listed.map((p) => p.id)).toContain("p-legacy-blank-createdat");
+    expect(listed.map((p) => p.id)).toContain("p-legacy-blank-updatedat");
     expect(listed.map((p) => p.id)).not.toContain("p-legacy-wrapped-bad-edges");
   });
 });

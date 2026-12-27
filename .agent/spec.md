@@ -4,11 +4,11 @@ Canonical source of truth for the task. Referenced as `spec:<id>@v<n>`.
 Written only by the coordinator; read-only to all subagents. Bump `@v<n>`
 on every change. Never edit a versioned section in place.
 
-## node-graph@v1
+## node-graph@v2
 
 Source of truth: confirmed design tree `node-graph`
 (`.agent/design-tree.json`), refs as `design:node-graph/<node-id>`.
-Shared types/format: `ctr:graph@v1` (`.agent/contracts/graph.md`).
+Shared types/format: `ctr:graph@v2` (`.agent/contracts/graph.md`).
 Visual/UI tokens and component anatomy: `DESIGN.md` (existing file,
 unchanged by this spec; where it conflicts with a settled node below,
 the settled node governs).
@@ -32,7 +32,7 @@ the settled node governs).
     rendering layer isolated so Edges/background can move to Canvas2D
     toward 10k; WebGL only on profiling evidence.
     (`dec-013`)
-- Domain invariants (shapes in `ctr:graph@v1`):
+- Domain invariants (shapes in `ctr:graph@v2`):
   - **Node** is hybrid-typed: optional preset type (Character, Scene,
     Location, Event, Lore, Note as starter presets) plus free
     properties/tags; re-typing preserves all properties. (`dec-005`)
@@ -58,7 +58,12 @@ the settled node governs).
 - Persistence invariants:
   - IndexedDB is the working store; the canonical interchange/backup
     format is one single-file JSON export per Project
-    (`ctr:graph@v1` formatVersion 1); export→import round-trips losslessly.
+    (`ctr:graph@v2` formatVersion 1); export→import round-trips losslessly.
+  - `importProject` validates format + formatVersion === 1 and rejects
+    structurally invalid graphs (missing/wrong-typed required fields,
+    duplicate IDs, cross-project references, or broken edge node/type
+    references). String metadata fields are validated as strings (not
+    trimmed) to preserve contract-shaped exports.
   - OPFS / File System Access direct-to-disk storage is not canonical
     in v1. (`dec-014`, `dec-016`)
 - Non-goals (explicit, from `dec-022`): native desktop/mobile app;
@@ -76,14 +81,14 @@ the settled node governs).
     disabled after first load.
   - Keyboard parity for all canvas mutations and WCAG 2.2 AA contrast
     per `DESIGN.md` tokens.
-  - Any change to `ctr:graph@v1` or this spec is a contract change:
+  - Any change to `ctr:graph@v2` or this spec is a contract change:
     Tier 2 `verifier` pass required before acceptance.
 - Deferred nodes: `dec-009`, `dec-010`, `dec-011`, `dec-012`,
   `dec-021` are superseded placeholder duplicates parked during
   grilling (see design tree); their settled counterparts (`dec-013`,
   `dec-014`, `dec-015`, `dec-016`, `dec-022`) govern. They are not
   open risks. Deferred *features* are listed under Non-goals above.
-- Escalation: any implementation need that contradicts `ctr:graph@v1`
+- Escalation: any implementation need that contradicts `ctr:graph@v2`
   or a settled `design:node-graph/*` node stops work with
   `blk.k: "contract_conflict"`; only the coordinator amends spec or
   contracts (bump `@v<n>`).

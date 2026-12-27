@@ -8,8 +8,8 @@ Usage:
 from __future__ import annotations
 
 import json
-import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,15 +24,37 @@ INCLUDE_ROOT_FILES = [
     "AGENTS.md", "README.md", "DESIGN.md", "package.json",
     "tsconfig.json", "vite.config.ts", "eslint.config.js"
 ]
-IGNORE_NAMES = {"__pycache__", ".git", ".opencode", ".artifacts", "node_modules", "dist", "coverage"}
+IGNORE_NAMES = {
+    "__pycache__", ".git", ".opencode", ".artifacts", "node_modules", "dist", "coverage",
+    ".DS_Store", "Thumbs.db",
+}
+IGNORE_PATH_PREFIXES = [".agent/logs/"]
+
+
+def gitignored_paths(rel_paths: set[str]) -> set[str]:
+    if not rel_paths:
+        return set()
+    try:
+        proc = subprocess.run(
+            ["git", "check-ignore", "--no-index", "--stdin"],
+            cwd=ROOT,
+            input="\n".join(sorted(rel_paths)) + "\n",
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if proc.returncode not in (0, 1):
+        return set()
+    return set(proc.stdout.splitlines())
 
 
 def iter_project_files() -> list[str]:
-    paths: set[str] = set()
+    candidates: set[str] = set()
     for name in INCLUDE_ROOT_FILES:
         p = ROOT / name
         if p.is_file():
-            paths.add(name)
+            candidates.add(name)
     for d in INCLUDE_DIRS:
         dp = ROOT / d
         if dp.is_dir():
@@ -40,10 +62,14 @@ def iter_project_files() -> list[str]:
                 if not p.is_file():
                     continue
                 rel = p.relative_to(ROOT)
+                rel_posix = rel.as_posix()
                 if any(part in IGNORE_NAMES for part in rel.parts):
                     continue
-                paths.add(rel.as_posix())
-    return sorted(paths)
+                if any(rel_posix.startswith(prefix) for prefix in IGNORE_PATH_PREFIXES):
+                    continue
+                candidates.add(rel_posix)
+    ignored = gitignored_paths(candidates)
+    return sorted(p for p in candidates if p not in ignored)
 
 
 def infer_kind(path: str) -> str:
@@ -157,10 +183,10 @@ def main(argv: list[str]) -> int:
     readme_existing = extract_manifest(README.read_text(encoding="utf-8") if README.exists() else "")
     canonical_manifest, new_paths = merge_manifest(readme_existing, paths)
     readme_changed, _ = update_file(
-        README, paths, "## Project file inventory (generated)", check, compact=False, canonical=canonical_manifest
+        README, paths, "## Repository layout", check, compact=False, canonical=canonical_manifest
     )
     agents_changed, _ = update_file(
-        AGENTS, paths, "## Project file inventory (generated)", check, compact=True, canonical=canonical_manifest
+        AGENTS, paths, "## Repository layout", check, compact=True, canonical=canonical_manifest
     )
     changed_any = readme_changed or agents_changed
 
@@ -168,6 +194,20 @@ def main(argv: list[str]) -> int:
         if changed_any:
             print("project inventory out of sync: README.md/AGENTS.md do not match project files", file=sys.stderr)
             print("run: python3 scripts/generate-project-manifest.py", file=sys.stderr)
+            if new_paths:
+                print("new/unreflected files:", file=sys.stderr)
+                for p in new_paths:
+                    print(f"  - {p}", file=sys.stderr)
+            return 1
+        bad = [
+            e["path"]
+            for e in canonical_manifest.get("files", [])
+            if isinstance(e, dict) and "TODO" in str(e.get("purpose", ""))
+        ]
+        if bad:
+            print("project inventory has TODO purpose entries:", file=sys.stderr)
+            for p in bad:
+                print(f"  - {p}", file=sys.stderr)
             return 1
         print(f"OK project inventory in sync ({len(paths)} files)")
         return 0
@@ -176,6 +216,10 @@ def main(argv: list[str]) -> int:
         print(f"updated project inventory ({len(paths)} files)")
     else:
         print(f"project inventory already up to date ({len(paths)} files)")
+    if new_paths:
+        print("new files added with TODO purpose (fill them in):")
+        for p in new_paths:
+            print(f"  - {p}")
     return 0
 
 

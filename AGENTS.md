@@ -113,12 +113,12 @@ The design tree holds the full rationale for each decision. The file
    typecheck, lint, tests, a 1,000-Node interaction test, and an offline
    test.
 
-## Project file inventory (generated)
+## Repository layout
 
 <!-- project-inventory:start -->
 ```json
 {
-  "file_count": 31,
+  "file_count": 24,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -126,13 +126,6 @@ The design tree holds the full rationale for each decision. The file
       ".agent/decisions.log",
       ".agent/design-tree.json",
       ".agent/glossary.md",
-      ".agent/logs/.gitkeep",
-      ".agent/logs/builder-03.json",
-      ".agent/logs/builder-03.log",
-      ".agent/logs/sub-03.a.log",
-      ".agent/logs/tier0-issue3.log",
-      ".agent/logs/ver-pr38.log",
-      ".agent/logs/ver-pr39.log",
       ".agent/spec.md",
       ".agent/tree.json"
     ],

@@ -274,7 +274,7 @@ governs visual details only.
     {
       "path": "src/workspace-extra.test.ts",
       "kind": "test",
-      "purpose": "TODO: define purpose"
+      "purpose": "Additional edge-case tests for workspace state controller (localStorage errors, load failure fallbacks, export failures, import confirmation error handling)."
     },
     {
       "path": "src/workspace.test.ts",

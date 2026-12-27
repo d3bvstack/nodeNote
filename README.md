@@ -106,7 +106,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 29,
+  "file_count": 30,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -140,6 +140,7 @@ governs visual details only.
       "src/store.test.ts",
       "src/store.ts",
       "src/styles.css",
+      "src/workspace-extra.test.ts",
       "src/workspace.test.ts",
       "src/workspace.ts"
     ]
@@ -269,6 +270,11 @@ governs visual details only.
       "path": "src/styles.css",
       "kind": "file",
       "purpose": "Stylesheet implementing DESIGN.md semantic tokens (light/dark surfaces, text, borders, interactive, edges, node presets, status, focus rings), typography/spacing/radius tokens, component layout for header, Outline, alerts/confirm bars, WCAG 2.2 AA contrast, min-height targets, reduced motion."
+    },
+    {
+      "path": "src/workspace-extra.test.ts",
+      "kind": "test",
+      "purpose": "TODO: define purpose"
     },
     {
       "path": "src/workspace.test.ts",

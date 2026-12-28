@@ -101,11 +101,9 @@ describe("main bootstrap", () => {
     await flush();
     expect(statusText()).toContain("Test World");
 
-    // Click export button to cover downloadExportFile (lines 45-57)
     document.getElementById("export-project")!.click();
     await flush();
 
-    // Also click delete and confirm/cancel to cover deletion confirmation paths
     document.getElementById("delete-project")!.click();
     await flush();
     const cancelBtn = document.querySelector("#confirm-bar .btn:not(.btn-danger)") as HTMLButtonElement;
@@ -143,5 +141,53 @@ describe("main bootstrap", () => {
     const cancelBtn = confirmBar?.querySelector(".btn:not(.btn-danger)") as HTMLButtonElement;
     cancelBtn.click();
     await flush();
+  });
+
+  it("creates and edits a Node through the Outline inspector, undoes/redoes, and persists across reload", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+
+    document.querySelector<HTMLButtonElement>(".outline-new-node")!.click();
+    await flush();
+
+    const inspector = document.querySelector<HTMLElement>(".node-inspector")!;
+    expect(inspector.hidden).toBe(false);
+    expect(document.getElementById("node-title") instanceof HTMLInputElement).toBe(true);
+    expect((document.getElementById("node-title") as HTMLInputElement).value).toBe(
+      "Untitled Node",
+    );
+    expect((document.getElementById("node-status") as HTMLSelectElement).value).toBe("draft");
+
+    (document.getElementById("node-title") as HTMLInputElement).value = "New Hero";
+    (document.getElementById("node-preset") as HTMLSelectElement).value = "character";
+    (document.getElementById("node-tags") as HTMLInputElement).value = "protagonist, north";
+    (document.getElementById("node-status") as HTMLSelectElement).value = "canon";
+    (document.getElementById("node-body") as HTMLTextAreaElement).value = "A new hero.";
+    document.querySelector<HTMLButtonElement>(".outline-save-node")!.click();
+    await flush();
+
+    expect(document.querySelector(".outline-row-title")?.textContent).toBe("New Hero");
+    expect(document.querySelector(".badge-status-canon")?.textContent).toBe("Canon");
+    expect(statusText()).toContain("1 nodes");
+
+    document.querySelector<HTMLButtonElement>(".outline-undo")!.click();
+    await flush();
+    expect(document.querySelector(".outline-row-title")?.textContent).toBe("Untitled Node");
+
+    document.querySelector<HTMLButtonElement>(".outline-redo")!.click();
+    await flush();
+    expect(document.querySelector(".outline-row-title")?.textContent).toBe("New Hero");
+
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+    expect(document.querySelector(".outline-row-title")?.textContent).toBe("New Hero");
+    expect(document.querySelector(".badge-status-canon")?.textContent).toBe("Canon");
   });
 });

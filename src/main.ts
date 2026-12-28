@@ -61,10 +61,38 @@ async function bootstrap(): Promise<void> {
   let selection: OutlineSelection | null = null;
   let lastActiveId: string | null = null;
 
-  const outline = createOutlineView((next) => {
-    selection = next;
-    outline.render(workspace.getState().activeGraph, selection);
-  });
+  const outline = createOutlineView(
+    (next) => {
+      selection = next;
+      const state = workspace.getState();
+      outline.render(state.activeGraph, selection, {
+        canUndo: state.canUndo,
+        canRedo: state.canRedo,
+      });
+    },
+    {
+      onCreateNode: () => {
+        void (async () => {
+          const id = await workspace.createNode();
+          if (id) {
+            selection = { kind: "node", id };
+            const state = workspace.getState();
+            outline.render(state.activeGraph, selection, {
+              canUndo: state.canUndo,
+              canRedo: state.canRedo,
+            });
+          }
+        })();
+      },
+      onSaveNode: (nodeId, fields) => workspace.updateNode(nodeId, fields),
+      onUndo: () => {
+        void workspace.undoNodeChange();
+      },
+      onRedo: () => {
+        void workspace.redoNodeChange();
+      },
+    },
+  );
   document.getElementById("outline-host")!.append(outline.element);
 
   const select = document.getElementById("project-select") as HTMLSelectElement;
@@ -165,7 +193,10 @@ async function bootstrap(): Promise<void> {
     }
     renderAlerts(state);
     renderConfirmation(state);
-    outline.render(state.activeGraph, selection);
+    outline.render(state.activeGraph, selection, {
+      canUndo: state.canUndo,
+      canRedo: state.canRedo,
+    });
   }
 
   select.addEventListener("change", () => {

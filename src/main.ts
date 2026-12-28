@@ -68,6 +68,8 @@ async function bootstrap(): Promise<void> {
       outline.render(state.activeGraph, selection, {
         canUndo: state.canUndo,
         canRedo: state.canRedo,
+        canUndoEdges: state.canUndoEdges,
+        canRedoEdges: state.canRedoEdges,
       });
     },
     {
@@ -80,6 +82,8 @@ async function bootstrap(): Promise<void> {
             outline.render(state.activeGraph, selection, {
               canUndo: state.canUndo,
               canRedo: state.canRedo,
+              canUndoEdges: state.canUndoEdges,
+              canRedoEdges: state.canRedoEdges,
             });
           }
         })();
@@ -90,6 +94,19 @@ async function bootstrap(): Promise<void> {
       },
       onRedo: () => {
         void workspace.redoNodeChange();
+      },
+      onCreateEdge: (fields) => workspace.createEdge(fields),
+      onSaveEdge: (edgeId, fields) => workspace.updateEdge(edgeId, fields),
+      onDeleteEdge: (edgeId) => workspace.deleteEdge(edgeId),
+      onReverseEdge: (edgeId) => workspace.reverseEdge(edgeId),
+      onCreateEdgeType: (fields) => workspace.createEdgeType(fields),
+      onSaveEdgeType: (typeId, fields) => workspace.updateEdgeType(typeId, fields),
+      onDeleteEdgeType: (typeId) => workspace.deleteEdgeType(typeId),
+      onUndoEdge: () => {
+        void workspace.undoEdgeChange();
+      },
+      onRedoEdge: () => {
+        void workspace.redoEdgeChange();
       },
     },
   );
@@ -196,6 +213,8 @@ async function bootstrap(): Promise<void> {
     outline.render(state.activeGraph, selection, {
       canUndo: state.canUndo,
       canRedo: state.canRedo,
+      canUndoEdges: state.canUndoEdges,
+      canRedoEdges: state.canRedoEdges,
     });
   }
 

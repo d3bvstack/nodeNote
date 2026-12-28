@@ -6,10 +6,11 @@ lore, and ideas on an infinite canvas. It connects them with typed
 relationships. It holds long-form prose on each Node. It needs no account
 and no backend.
 
-Status. The design is confirmed and frozen. A minimal PWA shell is
-scaffolded on branch `pwa-shell-scaffold`. The data layer, domain
-operations, and Canvas/Outline UI are not built yet. The development
-status section below lists the next steps.
+Status. The design is confirmed and frozen. The PWA shell, Project
+workspace with Outline view and export/import, and Outline Node editing
+with preset re-typing and author-set Status are built. Node/Edge Canvas
+editing and wiki-link sync are not built yet. The development status
+section below lists the next steps.
 
 ## What it is
 
@@ -106,7 +107,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 30,
+  "file_count": 32,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -132,6 +133,8 @@ governs visual details only.
       "src/main-bootstrap-error.test.ts",
       "src/main.test.ts",
       "src/main.ts",
+      "src/nodes.test.ts",
+      "src/nodes.ts",
       "src/outline.test.ts",
       "src/outline.ts",
       "src/store-migration-empty.test.ts",
@@ -232,14 +235,24 @@ governs visual details only.
       "purpose": "App bootstrap: theme, store wiring, and initial UI actions."
     },
     {
+      "path": "src/nodes.test.ts",
+      "kind": "test",
+      "purpose": "Tests for pure Node domain operations: create defaults (Draft), edit/re-type data preservation, author-only Status, JSON property parsing, tag parsing, and undo/redo history snapshots."
+    },
+    {
+      "path": "src/nodes.ts",
+      "kind": "source",
+      "purpose": "Pure Node domain operations and undo/redo history: seeded presets, create/edit/re-type/Status transitions, property/tag parsing helpers, snapshot-based history stacks."
+    },
+    {
       "path": "src/outline.test.ts",
       "kind": "test",
-      "purpose": "Tests for the read-only Outline DOM renderer: nodes/edges sections, selection, empty states, role=option rows, aria-selected, textContent only rendering."
+      "purpose": "Tests for the Outline DOM renderer: nodes/edges sections, selection, empty states, role=option rows, aria-selected, textContent only rendering."
     },
     {
       "path": "src/outline.ts",
       "kind": "source",
-      "purpose": "Read-only DOM renderer for Nodes and Edges in the Outline view: interfaces, click listener on row elements, row creation/meta, edge type display, selection handling."
+      "purpose": "DOM renderer for Nodes and Edges in the Outline view plus the Node inspector/editor: interfaces, click listener on row elements, row creation/meta, edge type display, selection handling, toolbar actions, staged inspector fields."
     },
     {
       "path": "src/store-migration-empty.test.ts",
@@ -308,9 +321,16 @@ the `ctr:graph@v2` type definitions, an IndexedDB-backed `ProjectStore`
 wrapper, and a bootstrap UI with project create/load actions. The
 `ProjectStore` slice is covered end to end by automated tests: save,
 load, list, delete, and a lossless export→import→export round trip with
-format/version rejection on import. Domain operations (Node/Edge
-editing, wiki-links, Status rules) and the Canvas/Outline UI are still
-pending.
+format/version rejection on import. The Outline view lists Nodes and
+Edges, and its Node inspector creates and edits Nodes (title, preset,
+free properties, tags, Markdown body, Status) through an undoable
+command/history boundary in `src/nodes.ts`: new Nodes default to Draft,
+re-typing a preset preserves all other data, and Status changes only on
+an explicit author Save. Selecting a seeded preset in the inspector
+live-adds any missing starter property rows (`PRESET_SEED_PROPERTIES`,
+empty values, additive only — never required, never overwriting author
+data; custom presets seed nothing). Edge editing, wiki-link mentions
+sync, and the Canvas UI are still pending.
 
 Run locally:
 
@@ -337,12 +357,14 @@ Next steps:
 
 1. [x] Create the PWA shell in vanilla TypeScript. Wire up the initial
    tokens and theme variables from `DESIGN.md`.
-2. [ ] Implement the `ctr:graph@v2` data layer. The IndexedDB store and
+2. [x] Implement the `ctr:graph@v2` data layer. The IndexedDB store and
    JSON export/import are done and tested, including the export-import
-   round trip. Graph operations (Node/Edge create/edit) are still pending.
-3. [ ] Add the domain operations. They cover Node and Edge editing,
-   wiki-links, Status, Group frames, and undo and redo.
-4. [ ] Build the Canvas and Outline interface.
+   round trip.
+3. [x] Add the domain operations. Node create/edit/re-type, author-set
+   Status, and undo/redo are done and tested. Edge editing, wiki-links,
+   and Group frames are still pending.
+4. [ ] Build the Canvas and Outline interface. The Outline list and Node
+   inspector are done; the Canvas is still pending.
 5. [ ] Run the acceptance checks from `spec:node-graph@v2`. The checks
    include typecheck, lint, tests, a 1,000-Node interaction test, and an
    offline test.

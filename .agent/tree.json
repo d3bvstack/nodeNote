@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-27T11:11:52.886Z",
+  "updated_at": "2026-12-28T14:25:55.189Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -325,6 +325,152 @@
       "verdict": null,
       "log_ref": null,
       "summary": "child execution failed"
+    },
+    "ver-issue5": {
+      "id": "ver-issue5",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Audit working-tree diff for issue #5 acceptance: Outline Node create/edit/re-type preserving data, author-only Status with draft default, undoable persisted command boundary, typecheck/lint/tests green",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/contracts/**",
+        ".agent/spec.md",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-005-node-type-model",
+        "design:node-graph/dec-018-node-lifecycle-status",
+        "design:node-graph/dec-019-conflict-detection-and-suggestion",
+        "adr:7",
+        "log:issue5-tier0",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/outline.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "git:working-tree"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "sub-05.a": {
+      "id": "sub-05.a",
+      "parent": "ver-issue5",
+      "status": "PASS",
+      "obj": "Repair all four ver-issue5 defects in artifact:ver-issue5-defects (preset control precedence, save-failure staged-edit retention, serialized node commits with stale-project guard, string property round-trip) with regression tests",
+      "deps": [],
+      "rw": [
+        "src/outline.ts",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/main.ts",
+        "src/nodes.test.ts",
+        "src/outline-inspector.test.ts",
+        "src/workspace-nodes.test.ts",
+        "src/main.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/store.ts"
+      ],
+      "refs": [
+        "artifact:ver-issue5-defects",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/outline.ts",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/main.ts",
+        "log:issue5-tier0"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "97/97"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "ver-issue5-r2": {
+      "id": "ver-issue5-r2",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Re-audit issue #5 working-tree diff after sub-05.a repairs: verify all ver-issue5 defects fixed, no regressions in Node create/edit/re-type, author-only Status, undoable persisted commits, green checks",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/contracts/**",
+        ".agent/spec.md",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "artifact:ver-issue5-defects",
+        "artifact:sub-05.a",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-005-node-type-model",
+        "design:node-graph/dec-018-node-lifecycle-status",
+        "design:node-graph/dec-019-conflict-detection-and-suggestion",
+        "adr:7",
+        "log:issue5-tier0",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/outline.ts",
+        "src/main.ts",
+        "src/styles.css"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "swp-issue5": {
+      "id": "swp-issue5",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Audit the issue #5 working-tree changes for comments, suppressions, and workaround justifications that should be removed or reshaped into code per comment-sweep",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/**"
+      ],
+      "refs": [
+        "git:working-tree",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/outline.ts",
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/nodes.test.ts",
+        "src/outline-inspector.test.ts",
+        "src/workspace-nodes.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": null,
+        "lint": null,
+        "test": null
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
     }
   }
 }

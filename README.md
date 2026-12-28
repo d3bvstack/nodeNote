@@ -107,7 +107,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 32,
+  "file_count": 34,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -135,6 +135,7 @@ governs visual details only.
       "src/main.ts",
       "src/nodes.test.ts",
       "src/nodes.ts",
+      "src/outline-inspector.test.ts",
       "src/outline.test.ts",
       "src/outline.ts",
       "src/store-migration-empty.test.ts",
@@ -144,6 +145,7 @@ governs visual details only.
       "src/store.ts",
       "src/styles.css",
       "src/workspace-extra.test.ts",
+      "src/workspace-nodes.test.ts",
       "src/workspace.test.ts",
       "src/workspace.ts"
     ]
@@ -245,6 +247,11 @@ governs visual details only.
       "purpose": "Pure Node domain operations and undo/redo history: seeded presets, create/edit/re-type/Status transitions, property/tag parsing helpers, snapshot-based history stacks."
     },
     {
+      "path": "src/outline-inspector.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the Outline Node inspector: field population, explicit Save with JSON-aware properties/tags/custom preset/Status, staged-edit preservation across re-renders, and New Node/Undo/Redo toolbar wiring."
+    },
+    {
       "path": "src/outline.test.ts",
       "kind": "test",
       "purpose": "Tests for the Outline DOM renderer: nodes/edges sections, selection, empty states, role=option rows, aria-selected, textContent only rendering."
@@ -288,6 +295,11 @@ governs visual details only.
       "path": "src/workspace-extra.test.ts",
       "kind": "test",
       "purpose": "Additional edge-case tests for workspace state controller (localStorage errors, load failure fallbacks, export failures, import confirmation error handling)."
+    },
+    {
+      "path": "src/workspace-nodes.test.ts",
+      "kind": "test",
+      "purpose": "Tests for workspace Node operations: persisted create/edit/re-type, author-set Status defaults, Edge preservation, undo/redo persistence, no-op updates, and history reset on Project switch."
     },
     {
       "path": "src/workspace.test.ts",

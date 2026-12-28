@@ -7,10 +7,11 @@ relationships. It holds long-form prose on each Node. It needs no account
 and no backend.
 
 Status. The design is confirmed and frozen. The PWA shell, Project
-workspace with Outline view and export/import, and Outline Node editing
-with preset re-typing and author-set Status are built. Node/Edge Canvas
-editing and wiki-link sync are not built yet. The development status
-section below lists the next steps.
+workspace with Outline view and export/import, Outline Node editing
+with preset re-typing and author-set Status, and Outline Edge editing
+with seeded and custom types are built. Node/Edge Canvas editing and
+wiki-link sync are not built yet. The development status section below
+lists the next steps.
 
 ## What it is
 
@@ -107,7 +108,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 34,
+  "file_count": 38,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -130,11 +131,14 @@ governs visual details only.
     "src": [
       "src/contracts.test.ts",
       "src/contracts.ts",
+      "src/edges.test.ts",
+      "src/edges.ts",
       "src/main-bootstrap-error.test.ts",
       "src/main.test.ts",
       "src/main.ts",
       "src/nodes.test.ts",
       "src/nodes.ts",
+      "src/outline-edge.test.ts",
       "src/outline-inspector.test.ts",
       "src/outline.test.ts",
       "src/outline.ts",
@@ -144,6 +148,7 @@ governs visual details only.
       "src/store.test.ts",
       "src/store.ts",
       "src/styles.css",
+      "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
       "src/workspace-nodes.test.ts",
       "src/workspace.test.ts",
@@ -222,6 +227,16 @@ governs visual details only.
       "purpose": "Shared ctr:graph@v2 types and contract constants."
     },
     {
+      "path": "src/edges.test.ts",
+      "kind": "test",
+      "purpose": "Tests for pure Edge domain operations: directed defaults and overrides, custom Edge types, multi-Edge pairs, cross-Project rejection, slice undo/redo."
+    },
+    {
+      "path": "src/edges.ts",
+      "kind": "source",
+      "purpose": "Pure Edge domain operations (create/edit/reverse/delete, custom Edge types) plus snapshot undo/redo history over the {edges, edgeTypes} slice."
+    },
+    {
       "path": "src/main-bootstrap-error.test.ts",
       "kind": "test",
       "purpose": "Tests for bootstrap error handling UI path."
@@ -245,6 +260,11 @@ governs visual details only.
       "path": "src/nodes.ts",
       "kind": "source",
       "purpose": "Pure Node domain operations and undo/redo history: seeded presets, create/edit/re-type/Status transitions, property/tag parsing helpers, snapshot-based history stacks."
+    },
+    {
+      "path": "src/outline-edge.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the Outline Edge inspector: create/edit forms, type-driven directed default, property rows, custom-type flows, Edge undo/redo buttons."
     },
     {
       "path": "src/outline-inspector.test.ts",
@@ -290,6 +310,11 @@ governs visual details only.
       "path": "src/styles.css",
       "kind": "file",
       "purpose": "Stylesheet implementing DESIGN.md semantic tokens (light/dark surfaces, text, borders, interactive, edges, node presets, status, focus rings), typography/spacing/radius tokens, component layout for header, Outline, alerts/confirm bars, WCAG 2.2 AA contrast, min-height targets, reduced motion."
+    },
+    {
+      "path": "src/workspace-edges.test.ts",
+      "kind": "test",
+      "purpose": "Tests for workspace Edge operations: persisted create/edit/reverse/delete, custom-type lifecycle, cross-Project rejection, save-failure and stale-commit guards, history reset."
     },
     {
       "path": "src/workspace-extra.test.ts",
@@ -341,8 +366,14 @@ re-typing a preset preserves all other data, and Status changes only on
 an explicit author Save. Selecting a seeded preset in the inspector
 live-adds any missing starter property rows (`PRESET_SEED_PROPERTIES`,
 empty values, additive only — never required, never overwriting author
-data; custom presets seed nothing). Edge editing, wiki-link mentions
-sync, and the Canvas UI are still pending.
+data; custom presets seed nothing). The Edge inspector (shown for a
+selected Node or Edge) creates, edits, reverses, and deletes Edges in
+the same Project — multiple Edges between the same pair are allowed,
+direction defaults from the Edge type and can be overridden, and free
+properties ride along — through the matching domain/history boundary
+in `src/edges.ts`, plus per-Project custom Edge types (create, edit,
+delete; built-in types are immutable and an in-use type cannot be
+deleted). Wiki-link mentions sync and the Canvas UI are still pending.
 
 Run locally:
 
@@ -373,10 +404,11 @@ Next steps:
    JSON export/import are done and tested, including the export-import
    round trip.
 3. [x] Add the domain operations. Node create/edit/re-type, author-set
-   Status, and undo/redo are done and tested. Edge editing, wiki-links,
-   and Group frames are still pending.
-4. [ ] Build the Canvas and Outline interface. The Outline list and Node
-   inspector are done; the Canvas is still pending.
+   Status, Edge create/edit/delete with seeded and custom types, and
+   undo/redo are done and tested. Wiki-links and Group frames are still
+   pending.
+4. [ ] Build the Canvas and Outline interface. The Outline list, Node
+   inspector, and Edge inspector are done; the Canvas is still pending.
 5. [ ] Run the acceptance checks from `spec:node-graph@v2`. The checks
    include typecheck, lint, tests, a 1,000-Node interaction test, and an
    offline test.

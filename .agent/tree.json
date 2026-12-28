@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-28T14:25:55.189Z",
+  "updated_at": "2026-12-28T21:53:43.551Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -471,6 +471,107 @@
       "verdict": null,
       "log_ref": null,
       "summary": "RES PASS"
+    },
+    "issue-6-verification": {
+      "id": "issue-6-verification",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Verify issue #6 Edge editing in the uncommitted working tree against spec:node-graph@v2, ctr:graph@v2 and acceptance criteria; report defects with concrete failure scenarios",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/spec.md",
+        ".agent/contracts/**",
+        ".agent/design-tree.json"
+      ],
+      "refs": [
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-006-edge-ontology-and-direction",
+        "git:50ce3f7..working-tree",
+        "check:npm-run-typecheck=PASS",
+        "check:npm-run-lint=PASS",
+        "check:npm-run-test:coverage=16-files-169-tests-PASS-branches-90.56pct",
+        "check:npm-run-build=PASS",
+        "check:generate-project-manifest--check=PASS-38-files"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "issue-6-repair-1": {
+      "id": "issue-6-repair-1",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Fix all 5 verifier defects on issue #6: unicode/UUID custom-type ids, type-rename name collisions, Node-undo orphaning Edges, reverseEdge property cloning, key-order-insensitive edge equality; add tests",
+      "deps": [],
+      "rw": [
+        "src/edges.ts",
+        "src/edges.test.ts",
+        "src/workspace.ts",
+        "src/workspace-edges.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/spec.md",
+        ".agent/contracts/**",
+        ".agent/design-tree.json",
+        "src/outline.ts",
+        "src/main.ts"
+      ],
+      "refs": [
+        "artifact:issue-6-verification",
+        "src/edges.ts#L160",
+        "src/edges.ts#L180-L230",
+        "src/workspace.ts#L480-L530",
+        "spec:node-graph@v2",
+        "ctr:graph@v2"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "179/179"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "issue-6-verification-2": {
+      "id": "issue-6-verification-2",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Re-verify issue #6 Edge editing repairs in the uncommitted working tree against spec:node-graph@v2, ctr:graph@v2 and the round-1 defects; report any remaining defects with concrete failure scenarios",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/spec.md",
+        ".agent/contracts/**",
+        ".agent/design-tree.json"
+      ],
+      "refs": [
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-006-edge-ontology-and-direction",
+        "artifact:issue-6-verification",
+        "artifact:issue-6-repair-1",
+        "git:50ce3f7..working-tree",
+        "check:npm-run-typecheck=PASS",
+        "check:npm-run-lint=PASS",
+        "check:npm-run-test=16-files-181-tests-PASS",
+        "check:npm-run-test:coverage=PASS-branches-90.67pct",
+        "check:generate-project-manifest--check=PASS-38-files"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
     }
   }
 }

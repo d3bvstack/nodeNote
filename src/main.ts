@@ -61,10 +61,55 @@ async function bootstrap(): Promise<void> {
   let selection: OutlineSelection | null = null;
   let lastActiveId: string | null = null;
 
-  const outline = createOutlineView((next) => {
-    selection = next;
-    outline.render(workspace.getState().activeGraph, selection);
-  });
+  const outline = createOutlineView(
+    (next) => {
+      selection = next;
+      const state = workspace.getState();
+      outline.render(state.activeGraph, selection, {
+        canUndo: state.canUndo,
+        canRedo: state.canRedo,
+        canUndoEdges: state.canUndoEdges,
+        canRedoEdges: state.canRedoEdges,
+      });
+    },
+    {
+      onCreateNode: () => {
+        void (async () => {
+          const id = await workspace.createNode();
+          if (id) {
+            selection = { kind: "node", id };
+            const state = workspace.getState();
+            outline.render(state.activeGraph, selection, {
+              canUndo: state.canUndo,
+              canRedo: state.canRedo,
+              canUndoEdges: state.canUndoEdges,
+              canRedoEdges: state.canRedoEdges,
+            });
+          }
+        })();
+      },
+      onSaveNode: (nodeId, fields) => workspace.updateNode(nodeId, fields),
+      onUndo: () => {
+        void workspace.undoNodeChange();
+      },
+      onRedo: () => {
+        void workspace.redoNodeChange();
+      },
+      onCreateEdge: (fields) => workspace.createEdge(fields),
+      onSaveEdge: (edgeId, fields) => workspace.updateEdge(edgeId, fields),
+      onDeleteEdge: (edgeId) => workspace.deleteEdge(edgeId),
+      onReverseEdge: (edgeId) => workspace.reverseEdge(edgeId),
+      onCreateEdgeType: (fields) => workspace.createEdgeType(fields),
+      onSaveEdgeType: (typeId, fields) => workspace.updateEdgeType(typeId, fields),
+      onDeleteEdgeType: (typeId) => workspace.deleteEdgeType(typeId),
+      onUndoEdge: () => {
+        void workspace.undoEdgeChange();
+      },
+      onRedoEdge: () => {
+        void workspace.redoEdgeChange();
+      },
+    },
+  );
   document.getElementById("outline-host")!.append(outline.element);
 
   const select = document.getElementById("project-select") as HTMLSelectElement;
@@ -165,7 +210,12 @@ async function bootstrap(): Promise<void> {
     }
     renderAlerts(state);
     renderConfirmation(state);
-    outline.render(state.activeGraph, selection);
+    outline.render(state.activeGraph, selection, {
+      canUndo: state.canUndo,
+      canRedo: state.canRedo,
+      canUndoEdges: state.canUndoEdges,
+      canRedoEdges: state.canRedoEdges,
+    });
   }
 
   select.addEventListener("change", () => {

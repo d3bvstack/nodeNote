@@ -5,6 +5,22 @@ import type {
 } from "./contracts";
 import { SEEDED_EDGE_TYPES } from "./contracts";
 import {
+  applyNodeEdit,
+  canRedoNodeHistory,
+  canUndoNodeHistory,
+  cloneNodes,
+  createGraphNode,
+  createNodeHistory,
+  editableFieldsOf,
+  nodeFieldsEqual,
+  pushNodeHistory,
+  redoNodeHistory,
+  undoNodeHistory,
+  type NodeCreateFields,
+  type NodeEditFields,
+  type NodeHistory,
+} from "./nodes";
+import {
   deleteProject,
   exportProject,
   importProject,
@@ -25,6 +41,8 @@ export interface WorkspaceState {
   alert: WorkspaceAlert | null;
   pendingImport: ProjectExportFile | null;
   pendingDeleteId: string | null;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 export type WorkspaceListener = (state: WorkspaceState) => void;
@@ -43,6 +61,10 @@ export interface Workspace {
   confirmImport(): Promise<void>;
   cancelImport(): void;
   dismissAlert(): void;
+  createNode(fields?: NodeCreateFields): Promise<string | null>;
+  updateNode(id: string, fields: NodeEditFields): Promise<boolean>;
+  undoNodeChange(): Promise<void>;
+  redoNodeChange(): Promise<void>;
 }
 
 const ACTIVE_PROJECT_KEY = "node-graph:active-project-id";
@@ -94,7 +116,12 @@ export function createWorkspace(): Workspace {
     alert: null,
     pendingImport: null,
     pendingDeleteId: null,
+    canUndo: false,
+    canRedo: false,
   };
+  let nodeHistory: NodeHistory = createNodeHistory();
+  let nodeHistoryGeneration = 0;
+  let nodeCommitChain: Promise<unknown> = Promise.resolve();
   const listeners = new Set<WorkspaceListener>();
 
   function emit(): void {
@@ -108,6 +135,31 @@ export function createWorkspace(): Workspace {
 
   function setError(message: string): void {
     setState({ alert: { kind: "error", message } });
+  }
+
+  function resetNodeHistory(): void {
+    nodeHistory = createNodeHistory();
+    nodeHistoryGeneration += 1;
+  }
+
+  function enqueueNodeCommit<T>(task: () => Promise<T>): Promise<T> {
+    const result = nodeCommitChain.then(task, task);
+    nodeCommitChain = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  function isStaleQueuedCommit(projectId: string | null, generation: number): boolean {
+    return state.activeProjectId !== projectId || nodeHistoryGeneration !== generation;
+  }
+
+  function nodeHistoryFlags(): { canUndo: boolean; canRedo: boolean } {
+    return {
+      canUndo: canUndoNodeHistory(nodeHistory),
+      canRedo: canRedoNodeHistory(nodeHistory),
+    };
   }
 
   async function loadIfPresent(id: string): Promise<ProjectGraph | null> {
@@ -142,6 +194,7 @@ export function createWorkspace(): Workspace {
       }
     }
 
+    resetNodeHistory();
     setState({
       projects,
       activeProjectId,
@@ -149,6 +202,8 @@ export function createWorkspace(): Workspace {
       alert: null,
       pendingImport: null,
       pendingDeleteId: null,
+      canUndo: false,
+      canRedo: false,
     });
   }
 
@@ -171,12 +226,15 @@ export function createWorkspace(): Workspace {
     await saveProject(graph);
     const projects = await listProjects();
     writeActiveId(id);
+    resetNodeHistory();
     setState({
       projects,
       activeProjectId: id,
       activeGraph: graph,
       pendingDeleteId: null,
       pendingImport: null,
+      canUndo: false,
+      canRedo: false,
       alert: { kind: "status", message: `Created project "${graph.project.name}".` },
     });
   }
@@ -188,12 +246,15 @@ export function createWorkspace(): Workspace {
       return;
     }
     writeActiveId(id);
+    resetNodeHistory();
     setState({
       activeProjectId: id,
       activeGraph: graph,
       pendingDeleteId: null,
       pendingImport: null,
       alert: null,
+      canUndo: false,
+      canRedo: false,
     });
   }
 
@@ -216,22 +277,28 @@ export function createWorkspace(): Workspace {
         const next = await loadProject(projects[0].id);
         if (next) {
           writeActiveId(next.project.id);
+          resetNodeHistory();
           setState({
             projects,
             activeProjectId: next.project.id,
             activeGraph: next,
             pendingDeleteId: null,
+            canUndo: false,
+            canRedo: false,
             alert: { kind: "status", message: "Project deleted." },
           });
           return;
         }
       }
       writeActiveId(null);
+      resetNodeHistory();
       setState({
         projects,
         activeProjectId: null,
         activeGraph: null,
         pendingDeleteId: null,
+        canUndo: false,
+        canRedo: false,
         alert: { kind: "status", message: "Project deleted." },
       });
       return;
@@ -284,12 +351,15 @@ export function createWorkspace(): Workspace {
       const imported = await importProject(candidate);
       const projects = await listProjects();
       writeActiveId(imported.project.id);
+      resetNodeHistory();
       setState({
         projects,
         activeProjectId: imported.project.id,
         activeGraph: imported,
         pendingImport: null,
         pendingDeleteId: null,
+        canUndo: false,
+        canRedo: false,
         alert: { kind: "status", message: `Imported project "${imported.project.name}".` },
       });
     } catch (err) {
@@ -305,12 +375,15 @@ export function createWorkspace(): Workspace {
       const imported = await importProject(pending);
       const projects = await listProjects();
       writeActiveId(imported.project.id);
+      resetNodeHistory();
       setState({
         projects,
         activeProjectId: imported.project.id,
         activeGraph: imported,
         pendingImport: null,
         pendingDeleteId: null,
+        canUndo: false,
+        canRedo: false,
         alert: { kind: "status", message: `Imported project "${imported.project.name}".` },
       });
     } catch (err) {
@@ -322,6 +395,110 @@ export function createWorkspace(): Workspace {
   function cancelImport(): void {
     if (state.pendingImport === null) return;
     setState({ pendingImport: null });
+  }
+
+  async function commitNodeChange(
+    nextNodes: ProjectGraph["nodes"],
+    nextHistory: NodeHistory,
+    message: string,
+  ): Promise<boolean> {
+    const graph = state.activeGraph;
+    if (!graph) return false;
+    const projectId = graph.project.id;
+    const generation = nodeHistoryGeneration;
+    const nextGraph: ProjectGraph = {
+      ...graph,
+      nodes: nextNodes,
+      project: { ...graph.project, updatedAt: new Date().toISOString() },
+    };
+    try {
+      await saveProject(nextGraph);
+    } catch {
+      setError("Node change could not be saved.");
+      return false;
+    }
+    if (isStaleQueuedCommit(projectId, generation)) {
+      return true;
+    }
+    nodeHistory = nextHistory;
+    setState({
+      activeGraph: nextGraph,
+      ...nodeHistoryFlags(),
+      alert: { kind: "status", message },
+    });
+    return true;
+  }
+
+  async function createNode(fields?: NodeCreateFields): Promise<string | null> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = nodeHistoryGeneration;
+    return enqueueNodeCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return null;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to create a Node in.");
+        return null;
+      }
+      const offset = graph.nodes.length * 24;
+      const node = createGraphNode(graph.project.id, fields, { x: offset, y: offset });
+      const nextNodes = [...cloneNodes(graph.nodes), node];
+      const saved = await commitNodeChange(
+        nextNodes,
+        pushNodeHistory(nodeHistory, "Create node", graph.nodes, nextNodes),
+        `Created node "${node.title}".`,
+      );
+      return saved ? node.id : null;
+    });
+  }
+
+  async function updateNode(id: string, fields: NodeEditFields): Promise<boolean> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = nodeHistoryGeneration;
+    return enqueueNodeCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to edit a Node in.");
+        return false;
+      }
+      const existing = graph.nodes.find((node) => node.id === id);
+      if (!existing) {
+        setError("Node not found.");
+        return false;
+      }
+      if (nodeFieldsEqual(editableFieldsOf(existing), fields)) {
+        return false;
+      }
+      const updated = applyNodeEdit(existing, fields);
+      const nextNodes = graph.nodes.map((node) => (node.id === id ? updated : node));
+      return commitNodeChange(
+        nextNodes,
+        pushNodeHistory(nodeHistory, "Edit node", graph.nodes, nextNodes),
+        `Saved node "${updated.title}".`,
+      );
+    });
+  }
+
+  async function undoNodeChange(): Promise<void> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = nodeHistoryGeneration;
+    await enqueueNodeCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return;
+      const result = undoNodeHistory(nodeHistory);
+      if (!result) return;
+      await commitNodeChange(result.nodes, result.history, `Undo: ${result.label}.`);
+    });
+  }
+
+  async function redoNodeChange(): Promise<void> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = nodeHistoryGeneration;
+    await enqueueNodeCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return;
+      const result = redoNodeHistory(nodeHistory);
+      if (!result) return;
+      await commitNodeChange(result.nodes, result.history, `Redo: ${result.label}.`);
+    });
   }
 
   function dismissAlert(): void {
@@ -350,5 +527,9 @@ export function createWorkspace(): Workspace {
     confirmImport,
     cancelImport,
     dismissAlert,
+    createNode,
+    updateNode,
+    undoNodeChange,
+    redoNodeChange,
   };
 }

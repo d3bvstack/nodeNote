@@ -108,7 +108,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 38,
+  "file_count": 40,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -148,6 +148,8 @@ governs visual details only.
       "src/store.test.ts",
       "src/store.ts",
       "src/styles.css",
+      "src/wiki-links.test.ts",
+      "src/wiki-links.ts",
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
       "src/workspace-nodes.test.ts",
@@ -310,6 +312,16 @@ governs visual details only.
       "path": "src/styles.css",
       "kind": "file",
       "purpose": "Stylesheet implementing DESIGN.md semantic tokens (light/dark surfaces, text, borders, interactive, edges, node presets, status, focus rings), typography/spacing/radius tokens, component layout for header, Outline, alerts/confirm bars, WCAG 2.2 AA contrast, min-height targets, reduced motion."
+    },
+    {
+      "path": "src/wiki-links.test.ts",
+      "kind": "test",
+      "purpose": "Unit tests for wiki-link title extraction and mentions Edge sync: existing-title resolution, explicit Node creation confirmation, no Edge deletion on link removal, deduplication and preserved Edge edits."
+    },
+    {
+      "path": "src/wiki-links.ts",
+      "kind": "source",
+      "purpose": "Pure wiki-link parsing and mentions Edge planning: [[Title]] extraction, same-Project Node title resolution, explicit-confirm Node creation via createGraphNode, and create-or-keep mentions Edges via createGraphEdge."
     },
     {
       "path": "src/workspace-edges.test.ts",

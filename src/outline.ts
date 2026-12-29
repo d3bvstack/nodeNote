@@ -19,6 +19,7 @@ import {
   parseTagsInput,
   type NodeEditFields,
 } from "./nodes";
+import { extractWikiLinkTitles } from "./wiki-links";
 
 export interface OutlineSelection {
   kind: "node" | "edge";
@@ -34,7 +35,11 @@ export interface OutlineRenderOptions {
 
 export interface OutlineHandlers {
   onCreateNode?: () => void;
-  onSaveNode?: (nodeId: string, fields: NodeEditFields) => Promise<boolean> | boolean | void;
+  onSaveNode?: (
+    nodeId: string,
+    fields: NodeEditFields,
+    confirmedTitles?: readonly string[],
+  ) => Promise<boolean> | boolean | void;
   onUndo?: () => void;
   onRedo?: () => void;
   onCreateEdge?: (
@@ -159,10 +164,12 @@ export function createOutlineView(
   let inspectorDirty = false;
   let inspectorEditSeq = 0;
   let activeSeedPreset: string | null = null;
+  let currentGraph: ProjectGraph | null = null;
 
   function markInspectorDirty(): void {
     inspectorDirty = true;
     inspectorEditSeq += 1;
+    dismissWikiConfirmation();
   }
 
   const inspector = createEl("section", "node-inspector");
@@ -234,6 +241,56 @@ export function createOutlineView(
 
   const saveButton = createEl("button", "btn btn-primary outline-save-node", "Save node");
   saveButton.type = "button";
+
+  const wikiConfirm = createEl("div", "confirm-bar node-wiki-confirm");
+  wikiConfirm.hidden = true;
+  const wikiConfirmText = createEl("span", "node-wiki-confirm-text");
+  const wikiConfirmSave = createEl(
+    "button",
+    "btn btn-primary node-wiki-confirm-save",
+    "Create Nodes and save",
+  );
+  wikiConfirmSave.type = "button";
+  const wikiConfirmCancel = createEl("button", "btn node-wiki-confirm-cancel", "Cancel");
+  wikiConfirmCancel.type = "button";
+  wikiConfirm.append(wikiConfirmText, wikiConfirmSave, wikiConfirmCancel);
+
+  interface WikiConfirmation {
+    nodeId: string;
+    editSeq: number;
+    fields: NodeEditFields;
+    titles: string[];
+  }
+  let wikiConfirmation: WikiConfirmation | null = null;
+
+  function dismissWikiConfirmation(): void {
+    wikiConfirmation = null;
+    wikiConfirm.hidden = true;
+    wikiConfirmText.textContent = "";
+  }
+
+  function unresolvedWikiLinkTitles(bodyMarkdown: string): string[] {
+    const existing = new Set((currentGraph?.nodes ?? []).map((node) => node.title.trim()));
+    return extractWikiLinkTitles(bodyMarkdown).filter((title) => !existing.has(title));
+  }
+
+  function saveNodeFields(
+    nodeId: string,
+    fields: NodeEditFields,
+    confirmedTitles?: readonly string[],
+  ): void {
+    const editSeqAtSave = inspectorEditSeq;
+    void (async () => {
+      const result = confirmedTitles
+        ? await handlers?.onSaveNode?.(nodeId, fields, confirmedTitles)
+        : await handlers?.onSaveNode?.(nodeId, fields);
+      if (result !== false && inspectorEditSeq === editSeqAtSave) {
+        inspectorDirty = false;
+      } else {
+        inspectorDirty = true;
+      }
+    })();
+  }
 
   function appendPropertyRow(key: string, value: string, seededBy: string | null = null): void {
     const keyInput = createEl("input", "node-input property-key");
@@ -338,6 +395,7 @@ export function createOutlineView(
     propertiesField,
     field("Markdown body", "node-body", bodyInput),
     saveButton,
+    wikiConfirm,
   );
 
   // --- Edge inspector -------------------------------------------------------
@@ -759,19 +817,50 @@ export function createOutlineView(
     };
   }
 
+  wikiConfirmCancel.addEventListener("click", () => {
+    dismissWikiConfirmation();
+  });
+
+  wikiConfirmSave.addEventListener("click", () => {
+    const pending = wikiConfirmation;
+    if (!pending) return;
+    if (pending.editSeq !== inspectorEditSeq) {
+      dismissWikiConfirmation();
+      return;
+    }
+    dismissWikiConfirmation();
+    saveNodeFields(pending.nodeId, pending.fields, pending.titles);
+  });
+
   saveButton.addEventListener("click", () => {
     if (inspectorNodeId === null) return;
     const fields = collectFields();
     const nodeId = inspectorNodeId;
-    const editSeqAtSave = inspectorEditSeq;
-    void (async () => {
-      const result = await handlers?.onSaveNode?.(nodeId, fields);
-      if (result !== false && inspectorEditSeq === editSeqAtSave) {
-        inspectorDirty = false;
-      } else {
-        inspectorDirty = true;
-      }
-    })();
+    if (
+      wikiConfirmation !== null &&
+      wikiConfirmation.nodeId === nodeId &&
+      wikiConfirmation.editSeq === inspectorEditSeq
+    ) {
+      // Confirmation is already pending for these exact fields; only the
+      // explicit confirm button may call onSaveNode.
+      return;
+    }
+    const unresolved = unresolvedWikiLinkTitles(fields.bodyMarkdown);
+    if (unresolved.length > 0) {
+      wikiConfirmation = {
+        nodeId,
+        editSeq: inspectorEditSeq,
+        fields,
+        titles: unresolved,
+      };
+      wikiConfirmText.textContent = `Create new Nodes for ${unresolved
+        .map((title) => `[[${title}]]`)
+        .join(", ")}?`;
+      wikiConfirm.hidden = false;
+      return;
+    }
+    dismissWikiConfirmation();
+    saveNodeFields(nodeId, fields);
   });
 
   function syncInspector(graph: ProjectGraph | null, selection: OutlineSelection | null): void {
@@ -784,12 +873,14 @@ export function createOutlineView(
       inspectorNodeId = null;
       inspectorDirty = false;
       activeSeedPreset = null;
+      dismissWikiConfirmation();
       return;
     }
     inspector.hidden = false;
     if (inspectorNodeId !== node.id || !inspectorDirty) {
       loadNodeIntoFields(node);
       inspectorDirty = false;
+      dismissWikiConfirmation();
     }
     inspectorNodeId = node.id;
   }
@@ -807,6 +898,7 @@ export function createOutlineView(
   return {
     element,
     render(graph, selection, options) {
+      currentGraph = graph;
       newNodeButton.disabled = !graph || !handlers?.onCreateNode;
       undoButton.disabled = !graph || !options?.canUndo || !handlers?.onUndo;
       redoButton.disabled = !graph || !options?.canRedo || !handlers?.onRedo;

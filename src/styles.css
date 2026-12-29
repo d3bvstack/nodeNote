@@ -375,6 +375,10 @@ body {
   font-size: var(--type-label);
 }
 
+.confirm-bar[hidden] {
+  display: none;
+}
+
 .outline {
   flex: 1;
   min-width: 0;

@@ -88,7 +88,8 @@ async function bootstrap(): Promise<void> {
           }
         })();
       },
-      onSaveNode: (nodeId, fields) => workspace.updateNode(nodeId, fields),
+      onSaveNode: (nodeId, fields, confirmedTitles) =>
+        workspace.updateNode(nodeId, fields, confirmedTitles),
       onUndo: () => {
         void workspace.undoNodeChange();
       },

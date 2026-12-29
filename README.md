@@ -108,7 +108,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 41,
+  "file_count": 42,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -140,6 +140,7 @@ governs visual details only.
       "src/nodes.ts",
       "src/outline-edge.test.ts",
       "src/outline-inspector.test.ts",
+      "src/outline-wiki-links.test.ts",
       "src/outline.test.ts",
       "src/outline.ts",
       "src/store-migration-empty.test.ts",
@@ -273,6 +274,11 @@ governs visual details only.
       "path": "src/outline-inspector.test.ts",
       "kind": "test",
       "purpose": "Tests for the Outline Node inspector: field population, explicit Save with JSON-aware properties/tags/custom preset/Status, staged-edit preservation across re-renders, and New Node/Undo/Redo toolbar wiring."
+    },
+    {
+      "path": "src/outline-wiki-links.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the Outline inline wiki-link confirmation: unresolved [[Title]] prompts, explicit confirm/cancel, dismissal on edit or selection change, and direct save when links resolve."
     },
     {
       "path": "src/outline.test.ts",

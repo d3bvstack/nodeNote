@@ -118,7 +118,7 @@ The design tree holds the full rationale for each decision. The file
 <!-- project-inventory:start -->
 ```json
 {
-  "file_count": 40,
+  "file_count": 41,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -163,6 +163,7 @@ The design tree holds the full rationale for each decision. The file
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
       "src/workspace-nodes.test.ts",
+      "src/workspace-wiki-links.test.ts",
       "src/workspace.test.ts",
       "src/workspace.ts"
     ]

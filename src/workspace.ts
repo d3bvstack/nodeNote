@@ -51,6 +51,7 @@ import {
   loadProject,
   saveProject,
 } from "./store";
+import { planWikiLinkSync, type WikiLinkPlan } from "./wiki-links";
 
 export interface WorkspaceAlert {
   kind: "error" | "status";
@@ -87,7 +88,11 @@ export interface Workspace {
   cancelImport(): void;
   dismissAlert(): void;
   createNode(fields?: NodeCreateFields): Promise<string | null>;
-  updateNode(id: string, fields: NodeEditFields): Promise<boolean>;
+  updateNode(
+    id: string,
+    fields: NodeEditFields,
+    confirmedTitles?: readonly string[],
+  ): Promise<boolean>;
   undoNodeChange(): Promise<void>;
   redoNodeChange(): Promise<void>;
   createEdge(fields: EdgeCreateFields): Promise<string | null>;
@@ -470,20 +475,26 @@ export function createWorkspace(): Workspace {
 
   async function commitNodeChange(
     nextNodes: ProjectGraph["nodes"],
-    nextHistory: NodeHistory,
+    nextHistory: NodeHistory | null,
     message: string,
+    edgeChanges?: { nextEdges: ProjectGraph["edges"]; nextHistory: EdgeHistory },
   ): Promise<boolean> {
     const graph = state.activeGraph;
     if (!graph) return false;
     const projectId = graph.project.id;
     const generation = nodeHistoryGeneration;
+    const nextEdges = edgeChanges?.nextEdges ?? graph.edges;
     // Node and Edge histories are separate slices: removing a Node that
     // an Edge still references would orphan that Edge and the store would
     // reject the save with only a generic message. Refuse up front and
     // name the Edge(s) so the author undoes the Edge change first.
     const nextNodeIds = new Set(nextNodes.map((node) => node.id));
-    const orphanedEdges = graph.edges.filter(
-      (edge) => !nextNodeIds.has(edge.sourceId) || !nextNodeIds.has(edge.targetId),
+    const nextTypeIds = new Set(graph.edgeTypes.map((type) => type.id));
+    const orphanedEdges = nextEdges.filter(
+      (edge) =>
+        !nextNodeIds.has(edge.sourceId) ||
+        !nextNodeIds.has(edge.targetId) ||
+        !nextTypeIds.has(edge.typeId),
     );
     if (orphanedEdges.length > 0) {
       const ids = orphanedEdges.map((edge) => edge.id).join(", ");
@@ -495,6 +506,7 @@ export function createWorkspace(): Workspace {
     const nextGraph: ProjectGraph = {
       ...graph,
       nodes: nextNodes,
+      edges: nextEdges,
       project: { ...graph.project, updatedAt: new Date().toISOString() },
     };
     try {
@@ -506,10 +518,12 @@ export function createWorkspace(): Workspace {
     if (isStaleQueuedCommit(projectId, generation)) {
       return true;
     }
-    nodeHistory = nextHistory;
+    if (nextHistory) nodeHistory = nextHistory;
+    if (edgeChanges) edgeHistory = edgeChanges.nextHistory;
     setState({
       activeGraph: nextGraph,
       ...nodeHistoryFlags(),
+      ...edgeHistoryFlags(),
       alert: { kind: "status", message },
     });
     return true;
@@ -537,7 +551,11 @@ export function createWorkspace(): Workspace {
     });
   }
 
-  async function updateNode(id: string, fields: NodeEditFields): Promise<boolean> {
+  async function updateNode(
+    id: string,
+    fields: NodeEditFields,
+    confirmedTitles?: readonly string[],
+  ): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
     return enqueueNodeCommit(async () => {
@@ -552,15 +570,59 @@ export function createWorkspace(): Workspace {
         setError("Node not found.");
         return false;
       }
-      if (nodeFieldsEqual(editableFieldsOf(existing), fields)) {
+      let plan: WikiLinkPlan;
+      try {
+        plan = planWikiLinkSync(graph, id, fields.bodyMarkdown, { confirmedTitles });
+      } catch (err) {
+        setError(edgeError(err));
+        return false;
+      }
+      const confirmedNodeTitles = new Set(plan.newNodes.map((node) => node.title));
+      const unconfirmed = plan.unresolvedTitles.filter(
+        (title) => !confirmedNodeTitles.has(title),
+      );
+      if (unconfirmed.length > 0) {
+        setError(
+          `Unresolved [[...]] links: ${unconfirmed.join(", ")}. Confirm creating these Nodes before saving.`,
+        );
+        return false;
+      }
+      const nodesChanged =
+        !nodeFieldsEqual(editableFieldsOf(existing), fields) || plan.newNodes.length > 0;
+      const edgesChanged = plan.newEdges.length > 0;
+      if (!nodesChanged && !edgesChanged) {
         return false;
       }
       const updated = applyNodeEdit(existing, fields);
-      const nextNodes = graph.nodes.map((node) => (node.id === id ? updated : node));
+      const baseOffset = graph.nodes.length * 24;
+      const newNodes = plan.newNodes.map((node, index) => ({
+        ...node,
+        x: baseOffset + index * 24,
+        y: baseOffset + index * 24,
+      }));
+      const nextNodes = nodesChanged
+        ? [...graph.nodes.map((node) => (node.id === id ? updated : node)), ...newNodes]
+        : graph.nodes;
+      const nextEdges = edgesChanged ? [...graph.edges, ...plan.newEdges] : graph.edges;
+      const edgeChanges =
+        edgesChanged
+          ? {
+              nextEdges,
+              nextHistory: pushEdgeHistory(
+                edgeHistory,
+                "Wiki-link mentions",
+                edgeSliceOf(graph),
+                { edges: nextEdges, edgeTypes: graph.edgeTypes },
+              ),
+            }
+          : undefined;
       return commitNodeChange(
         nextNodes,
-        pushNodeHistory(nodeHistory, "Edit node", graph.nodes, nextNodes),
-        `Saved node "${updated.title}".`,
+        nodesChanged ? pushNodeHistory(nodeHistory, "Edit node", graph.nodes, nextNodes) : null,
+        edgesChanged && !nodesChanged
+          ? `Synced mentions for "${existing.title}".`
+          : `Saved node "${updated.title}".`,
+        edgeChanges,
       );
     });
   }

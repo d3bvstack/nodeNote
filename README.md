@@ -108,7 +108,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 40,
+  "file_count": 41,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -153,6 +153,7 @@ governs visual details only.
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
       "src/workspace-nodes.test.ts",
+      "src/workspace-wiki-links.test.ts",
       "src/workspace.test.ts",
       "src/workspace.ts"
     ]
@@ -337,6 +338,11 @@ governs visual details only.
       "path": "src/workspace-nodes.test.ts",
       "kind": "test",
       "purpose": "Tests for workspace Node operations: persisted create/edit/re-type, author-set Status defaults, Edge preservation, undo/redo persistence, no-op updates, and history reset on Project switch."
+    },
+    {
+      "path": "src/workspace-wiki-links.test.ts",
+      "kind": "test",
+      "purpose": "Tests for workspace wiki-link persistence: atomic prose/Node/mentions-Edge commit in one undoable history boundary, confirmation requirement for unresolved titles, preserved Edges after link removal, and error on missing mentions type."
     },
     {
       "path": "src/workspace.test.ts",

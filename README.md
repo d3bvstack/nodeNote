@@ -108,7 +108,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 38,
+  "file_count": 42,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -140,6 +140,7 @@ governs visual details only.
       "src/nodes.ts",
       "src/outline-edge.test.ts",
       "src/outline-inspector.test.ts",
+      "src/outline-wiki-links.test.ts",
       "src/outline.test.ts",
       "src/outline.ts",
       "src/store-migration-empty.test.ts",
@@ -148,9 +149,12 @@ governs visual details only.
       "src/store.test.ts",
       "src/store.ts",
       "src/styles.css",
+      "src/wiki-links.test.ts",
+      "src/wiki-links.ts",
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
       "src/workspace-nodes.test.ts",
+      "src/workspace-wiki-links.test.ts",
       "src/workspace.test.ts",
       "src/workspace.ts"
     ]
@@ -272,6 +276,11 @@ governs visual details only.
       "purpose": "Tests for the Outline Node inspector: field population, explicit Save with JSON-aware properties/tags/custom preset/Status, staged-edit preservation across re-renders, and New Node/Undo/Redo toolbar wiring."
     },
     {
+      "path": "src/outline-wiki-links.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the Outline inline wiki-link confirmation: unresolved [[Title]] prompts, explicit confirm/cancel, dismissal on edit or selection change, and direct save when links resolve."
+    },
+    {
       "path": "src/outline.test.ts",
       "kind": "test",
       "purpose": "Tests for the Outline DOM renderer: nodes/edges sections, selection, empty states, role=option rows, aria-selected, textContent only rendering."
@@ -312,6 +321,16 @@ governs visual details only.
       "purpose": "Stylesheet implementing DESIGN.md semantic tokens (light/dark surfaces, text, borders, interactive, edges, node presets, status, focus rings), typography/spacing/radius tokens, component layout for header, Outline, alerts/confirm bars, WCAG 2.2 AA contrast, min-height targets, reduced motion."
     },
     {
+      "path": "src/wiki-links.test.ts",
+      "kind": "test",
+      "purpose": "Unit tests for wiki-link title extraction and mentions Edge sync: existing-title resolution, explicit Node creation confirmation, no Edge deletion on link removal, deduplication and preserved Edge edits."
+    },
+    {
+      "path": "src/wiki-links.ts",
+      "kind": "source",
+      "purpose": "Pure wiki-link parsing and mentions Edge planning: [[Title]] extraction, same-Project Node title resolution, explicit-confirm Node creation via createGraphNode, and create-or-keep mentions Edges via createGraphEdge."
+    },
+    {
       "path": "src/workspace-edges.test.ts",
       "kind": "test",
       "purpose": "Tests for workspace Edge operations: persisted create/edit/reverse/delete, custom-type lifecycle, cross-Project rejection, save-failure and stale-commit guards, history reset."
@@ -325,6 +344,11 @@ governs visual details only.
       "path": "src/workspace-nodes.test.ts",
       "kind": "test",
       "purpose": "Tests for workspace Node operations: persisted create/edit/re-type, author-set Status defaults, Edge preservation, undo/redo persistence, no-op updates, and history reset on Project switch."
+    },
+    {
+      "path": "src/workspace-wiki-links.test.ts",
+      "kind": "test",
+      "purpose": "Tests for workspace wiki-link persistence: atomic prose/Node/mentions-Edge commit in one undoable history boundary, confirmation requirement for unresolved titles, preserved Edges after link removal, and error on missing mentions type."
     },
     {
       "path": "src/workspace.test.ts",

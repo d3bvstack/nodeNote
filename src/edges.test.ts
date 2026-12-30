@@ -235,6 +235,20 @@ describe("applyEdgeEdit / reverseEdge / equality", () => {
       { ...fields, properties: { alpha: { also: [3, 2, 1], deep: true }, mango: 2, zebra: 1 } },
     )).toBe(true);
   });
+
+  it("edgeFieldsEqual treats a top-level undefined as null via canonicalJson", () => {
+    // JSON.stringify(undefined) returns undefined, so canonicalJson falls back to "null".
+    const fields = { sourceId: "n1", targetId: "n2", typeId: "causes", directed: true, properties: {} };
+    expect(edgeFieldsEqual(
+      { ...fields, properties: { x: undefined as unknown as string } },
+      { ...fields, properties: { x: undefined as unknown as string } },
+    )).toBe(true);
+    // Mixed key order forces comparator to return both -1 and 1 (no single-run shortcut).
+    expect(edgeFieldsEqual(
+      { ...fields, properties: { b: 1, a: 2, c: 3 } },
+      { ...fields, properties: { c: 3, a: 2, b: 1 } },
+    )).toBe(true);
+  });
 });
 
 describe("custom Edge types", () => {
@@ -455,5 +469,148 @@ describe("Edge history", () => {
     }
     expect(history.past).toHaveLength(MAX_EDGE_HISTORY_ENTRIES);
     expect(history.past[0]?.label).toBe("step-5");
+  });
+});
+
+describe("edge anchors and bend", () => {
+  it("creates edge with normalized anchors and bend", () => {
+    const graph = makeGraph();
+    const edge = createGraphEdge(graph, {
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+      sourceAnchor: { side: "right", t: 1.2 },
+      targetAnchor: { side: "left", t: -1 },
+      bend: 42,
+    });
+    expect(edge.sourceAnchor).toEqual({ side: "right", t: 1 });
+    expect(edge.targetAnchor).toEqual({ side: "left", t: 0 });
+    expect(edge.bend).toBe(42);
+  });
+
+  it("omits bend when 0 and omits anchors when undefined", () => {
+    const graph = makeGraph();
+    const edge = createGraphEdge(graph, {
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+      bend: 0,
+    });
+    expect(edge).not.toHaveProperty("bend");
+    expect(edge).not.toHaveProperty("sourceAnchor");
+    expect(edge).not.toHaveProperty("targetAnchor");
+  });
+
+  it("rejects invalid anchors and bend", () => {
+    const graph = makeGraph();
+    expect(() =>
+      createGraphEdge(graph, {
+        sourceId: "n1",
+        targetId: "n2",
+        typeId: "causes",
+        sourceAnchor: null as never,
+      }),
+    ).toThrow(/anchor/);
+    expect(() =>
+      createGraphEdge(graph, {
+        sourceId: "n1",
+        targetId: "n2",
+        typeId: "causes",
+        sourceAnchor: { side: "nope" as never, t: 0.5 },
+      }),
+    ).toThrow(/anchor/);
+    expect(() =>
+      createGraphEdge(graph, {
+        sourceId: "n1",
+        targetId: "n2",
+        typeId: "causes",
+        targetAnchor: { side: "top", t: Number.NaN },
+      }),
+    ).toThrow(/anchor/);
+    expect(() =>
+      createGraphEdge(graph, {
+        sourceId: "n1",
+        targetId: "n2",
+        typeId: "causes",
+        bend: "x" as never,
+      }),
+    ).toThrow(/bend/);
+    expect(() =>
+      createGraphEdge(graph, {
+        sourceId: "n1",
+        targetId: "n2",
+        typeId: "causes",
+        bend: Number.POSITIVE_INFINITY,
+      }),
+    ).toThrow(/bend/);
+  });
+
+  it("editable/apply/reverse preserve and transform anchors and bend", () => {
+    const graph = makeGraph();
+    const edge = createGraphEdge(graph, {
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+      sourceAnchor: { side: "right", t: 0.25 },
+      targetAnchor: { side: "left", t: 0.75 },
+      bend: 30,
+    });
+    const fields = editableFieldsOfEdge(edge);
+    expect(fields.sourceAnchor).toEqual({ side: "right", t: 0.25 });
+    expect(fields.targetAnchor).toEqual({ side: "left", t: 0.75 });
+    expect(fields.bend).toBe(30);
+
+    const edited = applyEdgeEdit(edge, { ...fields, bend: -10, sourceAnchor: undefined }, graph);
+    expect(edited.bend).toBe(-10);
+    expect(edited).not.toHaveProperty("sourceAnchor");
+    expect(edited.targetAnchor).toEqual({ side: "left", t: 0.75 });
+
+    const reversed = reverseEdge(edge);
+    expect(reversed.sourceId).toBe("n2");
+    expect(reversed.targetId).toBe("n1");
+    expect(reversed.sourceAnchor).toEqual({ side: "left", t: 0.75 });
+    expect(reversed.targetAnchor).toEqual({ side: "right", t: 0.25 });
+    expect(reversed.bend).toBe(-30);
+  });
+
+  it("applyEdgeEdit can add anchors/bend and clear them", () => {
+    const graph = makeGraph();
+    const edge = createGraphEdge(graph, {
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+    });
+    const withAnchors = applyEdgeEdit(edge, {
+      ...editableFieldsOfEdge(edge),
+      sourceAnchor: { side: "top", t: 0.2 },
+      targetAnchor: { side: "bottom", t: 0.8 },
+      bend: 15,
+    }, graph);
+    expect(withAnchors.sourceAnchor).toEqual({ side: "top", t: 0.2 });
+    expect(withAnchors.targetAnchor).toEqual({ side: "bottom", t: 0.8 });
+    expect(withAnchors.bend).toBe(15);
+
+    const cleared = applyEdgeEdit(withAnchors, {
+      ...editableFieldsOfEdge(withAnchors),
+      sourceAnchor: undefined,
+      targetAnchor: undefined,
+      bend: 0,
+    }, graph);
+    expect(cleared).not.toHaveProperty("sourceAnchor");
+    expect(cleared).not.toHaveProperty("targetAnchor");
+    expect(cleared).not.toHaveProperty("bend");
+  });
+
+  it("reverseEdge preserves a zero bend and absent anchors", () => {
+    const graph = makeGraph();
+    const edge = createGraphEdge(graph, {
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+    });
+    const reversed = reverseEdge({ ...edge, bend: 0 });
+    expect(reversed.sourceAnchor).toBeUndefined();
+    expect(reversed.targetAnchor).toBeUndefined();
+    expect(reversed.bend).toBe(0);
   });
 });

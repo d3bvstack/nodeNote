@@ -118,6 +118,14 @@ describe("ProjectStore v1 -> v2 migration", () => {
       edgeTypes: [],
       frames: [],
     });
+
+    // Legacy: wrapped export missing exportedAt -> defaulted on migration.
+    await seed.put(STORE_NAME, {
+      id: "p-legacy-no-exportedat",
+      format: "node-graph/project",
+      formatVersion: 1,
+      graph: makeGraph("p-legacy-no-exportedat"),
+    });
     await seed.put(STORE_NAME, {
       id: "p-legacy-wrapped-bad-edges",
       format: "node-graph/project",
@@ -157,6 +165,10 @@ describe("ProjectStore v1 -> v2 migration", () => {
     expect(blankExportedAtMigrated).not.toBeNull();
     // Contract-shaped string is preserved losslessly, even if blank.
     expect(blankExportedAtMigrated?.exportedAt).toBe("");
+
+    const noExportedAt = await exportProject("p-legacy-no-exportedat");
+    expect(noExportedAt?.format).toBe("node-graph/project");
+    expect(typeof noExportedAt?.exportedAt).toBe("string");
 
     await expect(loadProject("p-legacy-projectless")).resolves.toBeNull();
     await expect(loadProject("p-legacy-bare-projectless")).resolves.toBeNull();

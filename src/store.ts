@@ -108,6 +108,20 @@ function isEdgeTypeDef(value: unknown): value is ProjectGraph["edgeTypes"][numbe
   );
 }
 
+function isEdgeSide(value: unknown): value is "top" | "right" | "bottom" | "left" {
+  return value === "top" || value === "right" || value === "bottom" || value === "left";
+}
+
+function isEdgeAnchor(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isEdgeSide(value.side) &&
+    isFiniteNumber(value.t) &&
+    value.t >= 0 &&
+    value.t <= 1
+  );
+}
+
 function isGraphEdge(
   value: unknown,
   projectId: Id,
@@ -125,7 +139,10 @@ function isGraphEdge(
     isNonEmptyString(value.typeId) &&
     edgeTypeIds.has(value.typeId) &&
     typeof value.directed === "boolean" &&
-    isStringRecord(value.properties)
+    isStringRecord(value.properties) &&
+    (value.sourceAnchor === undefined || isEdgeAnchor(value.sourceAnchor)) &&
+    (value.targetAnchor === undefined || isEdgeAnchor(value.targetAnchor)) &&
+    (value.bend === undefined || isFiniteNumber(value.bend))
   );
 }
 

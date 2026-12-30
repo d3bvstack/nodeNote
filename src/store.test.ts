@@ -415,6 +415,56 @@ describe("ProjectStore export/import", () => {
           },
         },
       ],
+      [
+        "edgeType invalid record",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            edgeTypes: [{ id: "x", name: 123, directedByDefault: true, builtin: false }],
+          },
+        },
+      ],
+      [
+        "duplicate edgeType ids",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            edgeTypes: [graph.edgeTypes[0], { ...graph.edgeTypes[1], id: graph.edgeTypes[0]!.id }],
+          },
+        },
+      ],
+      [
+        "duplicate edge ids",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            edges: [graph.edges[0], { ...graph.edges[1], id: graph.edges[0]!.id }],
+          },
+        },
+      ],
+      [
+        "duplicate frame ids",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            frames: [graph.frames[0], { ...graph.frames[0], name: "Other" }],
+          },
+        },
+      ],
+      [
+        "node property non-json value",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            nodes: [{ ...graph.nodes[0], properties: { bad: undefined } }],
+          },
+        },
+      ],
     ];
     for (const [label, file] of variants) {
       await expect(
@@ -427,5 +477,133 @@ describe("ProjectStore export/import", () => {
     // project with a missing/non-string name.
     const listed = await listProjects();
     expect(listed.some((p) => p.id === graph.project.id)).toBe(false);
+  });
+});
+
+describe("ProjectStore edge anchors/bend validation", () => {
+  it("round-trips edges with valid anchors and bend", async () => {
+    const graph = makeGraph("anchor-project", "Anchors");
+    graph.edges[0] = {
+      ...graph.edges[0],
+      sourceAnchor: { side: "right", t: 0.25 },
+      targetAnchor: { side: "left", t: 0.75 },
+      bend: -18,
+    };
+    await saveProject(graph);
+    const loaded = await loadProject("anchor-project");
+    expect(loaded?.edges[0].sourceAnchor).toEqual({ side: "right", t: 0.25 });
+    expect(loaded?.edges[0].targetAnchor).toEqual({ side: "left", t: 0.75 });
+    expect(loaded?.edges[0].bend).toBe(-18);
+  });
+
+  it("rejects invalid edge anchors and bend on import", async () => {
+    const base = makeGraph("bad-anchor", "Bad anchor");
+    const badAnchor: ProjectExportFile = {
+      format: "node-graph/project",
+      formatVersion: 1,
+      exportedAt: "2026-01-03T00:00:00.000Z",
+      graph: {
+        ...base,
+        edges: [{ ...base.edges[0], sourceAnchor: { side: "diagonal", t: 0.5 } as never }],
+      },
+    };
+    await expect(importProject(badAnchor)).rejects.toThrow(/invalid records/);
+
+    const badBend: ProjectExportFile = {
+      format: "node-graph/project",
+      formatVersion: 1,
+      exportedAt: "2026-01-03T00:00:00.000Z",
+      graph: {
+        ...base,
+        edges: [{ ...base.edges[0], bend: "nope" as never }],
+      },
+    };
+    await expect(importProject(badBend)).rejects.toThrow(/invalid records/);
+  });
+
+  it("accepts anchors on all sides with boundary t values and round-trips via import", async () => {
+    const graph = makeGraph("p-anchor-boundary", "Anchor Boundary");
+    graph.edges = [
+      {
+        ...graph.edges[0],
+        sourceAnchor: { side: "top", t: 0 },
+        targetAnchor: { side: "bottom", t: 1 },
+        bend: 0,
+      },
+      {
+        ...graph.edges[1],
+        sourceAnchor: { side: "left", t: 0.5 },
+        targetAnchor: { side: "right", t: 0 },
+        bend: -12.5,
+      },
+    ];
+
+    await saveProject(graph);
+    await expect(loadProject(graph.project.id)).resolves.toEqual(graph);
+
+    const exported = await exportProject(graph.project.id);
+    expect(exported).not.toBeNull();
+    await deleteProject(graph.project.id);
+    const imported = await importProject(structuredClone(exported) as ProjectExportFile);
+    expect(imported.edges[0]).toMatchObject({
+      sourceAnchor: { side: "top", t: 0 },
+      targetAnchor: { side: "bottom", t: 1 },
+      bend: 0,
+    });
+    expect(imported.edges[1]).toMatchObject({
+      sourceAnchor: { side: "left", t: 0.5 },
+      targetAnchor: { side: "right", t: 0 },
+      bend: -12.5,
+    });
+  });
+
+  it("rejects invalid anchor and bend shapes on import", async () => {
+    const base = makeGraph("p-bad-anchor-shapes", "Bad Anchor Shapes");
+    const file = (edges: ProjectGraph["edges"]): ProjectExportFile => ({
+      format: "node-graph/project",
+      formatVersion: 1,
+      exportedAt: "2026-01-03T00:00:00.000Z",
+      graph: { ...structuredClone(base), edges },
+    });
+
+    const badAnchors: Array<[string, unknown]> = [
+      ["missing side", { t: 0.5 }],
+      ["missing t", { side: "top" }],
+      ["bad side", { side: "diagonal", t: 0.5 }],
+      ["non-number t", { side: "top", t: "0.5" }],
+      ["NaN t", { side: "top", t: Number.NaN }],
+      ["Infinity t", { side: "top", t: Number.POSITIVE_INFINITY }],
+      ["t below 0", { side: "top", t: -0.1 }],
+      ["t above 1", { side: "bottom", t: 1.1 }],
+      ["not an object", 42],
+      ["null", null],
+      ["array", ["left", 0.5]],
+    ];
+
+    for (const [label, anchor] of badAnchors) {
+      await expect(
+        importProject(file([{ ...base.edges[0], sourceAnchor: anchor as never }])),
+        `sourceAnchor ${label}`,
+      ).rejects.toThrow(/invalid records/);
+      await expect(
+        importProject(file([{ ...base.edges[0], targetAnchor: anchor as never }])),
+        `targetAnchor ${label}`,
+      ).rejects.toThrow(/invalid records/);
+    }
+
+    const badBends: Array<[string, unknown]> = [
+      ["string", "nope"],
+      ["NaN", Number.NaN],
+      ["Infinity", Number.POSITIVE_INFINITY],
+      ["-Infinity", Number.NEGATIVE_INFINITY],
+      ["object", { value: 1 }],
+      ["boolean", true],
+    ];
+    for (const [label, bend] of badBends) {
+      await expect(
+        importProject(file([{ ...base.edges[0], bend: bend as never }])),
+        `bend ${label}`,
+      ).rejects.toThrow(/invalid records/);
+    }
   });
 });

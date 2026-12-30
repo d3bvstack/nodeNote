@@ -266,4 +266,16 @@ describe("createOutlineView click guard", () => {
     document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     // No crash; line 85's instanceof check was executed.
   });
+
+  it("ignores clicks whose target is not an Element", () => {
+    document.body.innerHTML = "";
+    const view = createOutlineView();
+    document.body.appendChild(view.element);
+    view.render(makeGraph(), null);
+
+    const text = document.createTextNode("hi");
+    view.element.appendChild(text);
+    text.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    // No crash; the non-Element target guard returned early.
+  });
 });

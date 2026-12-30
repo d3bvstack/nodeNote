@@ -58,6 +58,23 @@ function keyDownEvent(key: string): MouseEvent {
   return event;
 }
 
+function pointerEvent(
+  type: string,
+  init: { clientX: number; clientY: number; button?: number; pointerId?: number },
+): MouseEvent {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: init.button ?? 0,
+    clientX: init.clientX,
+    clientY: init.clientY,
+  });
+  if (init.pointerId !== undefined) {
+    Object.defineProperty(event, "pointerId", { value: init.pointerId });
+  }
+  return event;
+}
+
 function titleInputValue(): string {
   return (document.getElementById("node-title") as HTMLInputElement).value;
 }
@@ -488,5 +505,721 @@ describe("main bootstrap", () => {
     expect(inspectorHost.hidden).toBe(false);
     expect(inspectorHost.contains(edgeInspector)).toBe(true);
     expect(inspectorHost.querySelector("#edge-source")).not.toBeNull();
+  });
+
+  it("creates an edge on Canvas via connect handle and supports edge undo/redo toolbar buttons", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Edge World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    expect(buttonDisabled("canvas-undo-edge")).toBe(true);
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    const handles = document.querySelectorAll<HTMLElement>(".canvas-node-connect");
+    expect(handles).toHaveLength(2);
+    const targetCard = document.querySelectorAll<HTMLElement>(".canvas-node-card")[1];
+    const originalElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = vi.fn(() => targetCard);
+
+    handles[0].dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    document.querySelector<HTMLElement>(".canvas-viewport")!.dispatchEvent(
+      pointerEvent("pointermove", { clientX: 120, clientY: 120, pointerId: 1 }),
+    );
+    document.querySelector<HTMLElement>(".canvas-viewport")!.dispatchEvent(
+      pointerEvent("pointerup", { clientX: 120, clientY: 120, pointerId: 1 }),
+    );
+    await flush();
+
+    expect(statusText()).toContain("1 edges");
+    expect(buttonDisabled("canvas-undo-edge")).toBe(false);
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    document.getElementById("canvas-undo-edge")!.click();
+    await flush();
+    expect(statusText()).toContain("0 edges");
+    expect(buttonDisabled("canvas-undo-edge")).toBe(true);
+    expect(buttonDisabled("canvas-redo-edge")).toBe(false);
+
+    document.getElementById("canvas-redo-edge")!.click();
+    await flush();
+    expect(statusText()).toContain("1 edges");
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    document.elementFromPoint = originalElementFromPoint;
+  });
+
+  it("selecting an edge on Canvas shows the edge inspector and hides the node inspector", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Edge Select World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    graph.edges = [
+      {
+        id: `${id}-e1`,
+        projectId: id,
+        sourceId: `${id}-n1`,
+        targetId: `${id}-n2`,
+        typeId: "causes",
+        directed: true,
+        properties: {},
+      },
+    ];
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+    expect(statusText()).toContain("1 edges");
+
+    const edgeHit = document.querySelector<SVGElement>(".canvas-edge-hit");
+    expect(edgeHit).not.toBeNull();
+    edgeHit!.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    await flush();
+
+    const edgeInspector = document.querySelector<HTMLElement>(".edge-inspector")!;
+    const nodeInspector = document.querySelector<HTMLElement>(".node-inspector")!;
+    expect(edgeInspector.hidden).toBe(false);
+    expect(nodeInspector.hidden).toBe(true);
+    expect(document.getElementById("inspector-host")?.hidden).toBe(false);
+  });
+
+  it("deletes a selected Canvas edge via keyboard and undo restores it", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Edge Delete World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    graph.edges = [
+      {
+        id: `${id}-e1`,
+        projectId: id,
+        sourceId: `${id}-n1`,
+        targetId: `${id}-n2`,
+        typeId: "causes",
+        directed: true,
+        properties: {},
+      },
+    ];
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    const edgeHit = document.querySelector<SVGElement>(".canvas-edge-hit");
+    edgeHit!.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    await flush();
+
+    const viewport = document.querySelector<HTMLElement>(".canvas-viewport")!;
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("0 edges");
+
+    document.getElementById("canvas-undo-edge")!.click();
+    await flush();
+    expect(statusText()).toContain("1 edges");
+  });
+
+  it("toggles edge tool mode from the canvas toolbar button", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    const btn = document.getElementById("canvas-edge-tool") as HTMLButtonElement;
+    const viewport = document.querySelector<HTMLElement>(".canvas-viewport")!;
+    const status = document.querySelector<HTMLElement>(".canvas-connect-status")!;
+
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.classList.contains("btn-primary")).toBe(false);
+    expect(viewport.dataset.edgeTool).toBe("false");
+    expect(status.textContent).toBe("");
+
+    btn.click();
+    await flush();
+
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(btn.classList.contains("btn-primary")).toBe(true);
+    expect(viewport.dataset.edgeTool).toBe("true");
+    expect(status.textContent).toContain("Edge tool active");
+
+    btn.click();
+    await flush();
+
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.classList.contains("btn-primary")).toBe(false);
+    expect(viewport.dataset.edgeTool).toBe("false");
+    expect(status.textContent).toBe("");
+  });
+
+  it("drags a selected edge bend handle and persists the update through workspace wiring", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Bend World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    graph.edges = [
+      {
+        id: `${id}-e1`,
+        projectId: id,
+        sourceId: `${id}-n1`,
+        targetId: `${id}-n2`,
+        typeId: "causes",
+        directed: true,
+        properties: {},
+        bend: 10,
+      },
+    ];
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    const edgeHit = document.querySelector<SVGElement>(".canvas-edge-hit");
+    edgeHit!.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    await flush();
+
+    const bend = document.querySelector<SVGCircleElement>(
+      `.canvas-edge-handle-bend[data-edge-id="${id}-e1"]`,
+    );
+    expect(bend).not.toBeNull();
+
+    const viewport = document.querySelector<HTMLElement>(".canvas-viewport")!;
+    bend!.dispatchEvent(pointerEvent("pointerdown", { clientX: 200, clientY: 200, pointerId: 7 }));
+    viewport.dispatchEvent(pointerEvent("pointermove", { clientX: 220, clientY: 160, pointerId: 7 }));
+    viewport.dispatchEvent(pointerEvent("pointerup", { clientX: 220, clientY: 160, pointerId: 7 }));
+    await flush();
+
+    const saved = await store.loadProject(id);
+    const edge = saved?.edges.find((item) => item.id === `${id}-e1`);
+    expect(edge?.bend).toEqual(expect.any(Number));
+    expect(edge?.bend).not.toBe(10);
+  });
+
+  it("routes canvas keyboard undo/redo shortcuts to node and edge history handlers", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Keyboard World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    const viewport = document.querySelector<HTMLElement>(".canvas-viewport")!;
+
+    document.getElementById("canvas-new-node")!.click();
+    await flush();
+    expect(statusText()).toContain("3 nodes");
+    expect(buttonDisabled("canvas-undo")).toBe(false);
+
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("2 nodes");
+    expect(buttonDisabled("canvas-redo")).toBe(false);
+
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("3 nodes");
+
+    const handles = document.querySelectorAll<HTMLElement>(".canvas-node-connect");
+    const targetCard = document.querySelectorAll<HTMLElement>(".canvas-node-card")[1];
+    const originalElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = vi.fn(() => targetCard);
+    handles[0].dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    viewport.dispatchEvent(pointerEvent("pointermove", { clientX: 120, clientY: 120, pointerId: 1 }));
+    viewport.dispatchEvent(pointerEvent("pointerup", { clientX: 120, clientY: 120, pointerId: 1 }));
+    await flush();
+    expect(statusText()).toContain("1 edges");
+    expect(buttonDisabled("canvas-undo-edge")).toBe(false);
+
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("0 edges");
+    expect(buttonDisabled("canvas-redo-edge")).toBe(false);
+
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("1 edges");
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    document.elementFromPoint = originalElementFromPoint;
+  });
+
+  it("exercises outline edge handler wiring and dismiss/confirm/import guard branches", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+
+    let capturedOutlineHandlers: Record<string, (...args: unknown[]) => unknown> | null = null;
+    let capturedEdgeInspectorHandlers: Record<string, (...args: unknown[]) => unknown> | null = null;
+
+    vi.doMock("./outline", async () => {
+      const actual = await vi.importActual<typeof import("./outline")>("./outline");
+      return {
+        ...actual,
+        createOutlineView: (onSelect: unknown, handlers: unknown, options: unknown) => {
+          capturedOutlineHandlers = handlers as Record<string, (...args: unknown[]) => unknown>;
+          return (actual.createOutlineView as (...a: unknown[]) => unknown)(onSelect, handlers, options);
+        },
+      };
+    });
+    vi.doMock("./edge-inspector", async () => {
+      const actual = await vi.importActual<typeof import("./edge-inspector")>("./edge-inspector");
+      return {
+        ...actual,
+        createEdgeInspector: (handlers: unknown) => {
+          capturedEdgeInspectorHandlers = handlers as Record<string, (...args: unknown[]) => unknown>;
+          return (actual.createEdgeInspector as (...a: unknown[]) => unknown)(handlers);
+        },
+      };
+    });
+
+    await import("./main");
+    await flush();
+
+    expect(capturedOutlineHandlers).not.toBeNull();
+    expect(capturedEdgeInspectorHandlers).not.toBeNull();
+
+    // Create a project with two nodes so edge operations can succeed.
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "!!!");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    await store.saveProject(graph);
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    // Outline edge handlers (wired in main.ts) — invoke directly.
+    expect(capturedOutlineHandlers).toBeTruthy();
+    expect(capturedEdgeInspectorHandlers).toBeTruthy();
+    const outlineHandlers = capturedOutlineHandlers!;
+    const edgeInspectorHandlers = capturedEdgeInspectorHandlers!;
+    const edgeId = await outlineHandlers.onCreateEdge({
+      sourceId: `${id}-n1`,
+      targetId: `${id}-n2`,
+      typeId: "causes",
+      directed: true,
+      properties: {},
+    });
+    expect(typeof edgeId).toBe("string");
+    await outlineHandlers.onSaveEdge(edgeId, {
+      sourceId: `${id}-n1`,
+      targetId: `${id}-n2`,
+      typeId: "causes",
+      directed: false,
+      properties: { note: "x" },
+    });
+    await outlineHandlers.onReverseEdge(edgeId);
+    const typeId = await outlineHandlers.onCreateEdgeType({
+      name: "Mentors",
+      directedByDefault: true,
+    });
+    expect(typeof typeId).toBe("string");
+    await outlineHandlers.onSaveEdgeType(typeId, {
+      name: "Mentored by",
+      directedByDefault: true,
+    });
+    await outlineHandlers.onDeleteEdge(edgeId as string);
+    await outlineHandlers.onDeleteEdgeType(typeId as string);
+    outlineHandlers.onUndoEdge();
+    outlineHandlers.onRedoEdge();
+    await flush();
+
+    // Edge inspector delete wiring (main.ts) via captured handler.
+    const edgeId2 = await edgeInspectorHandlers.onCreateEdge({
+      sourceId: `${id}-n1`,
+      targetId: `${id}-n2`,
+      typeId: "causes",
+      directed: true,
+      properties: {},
+    });
+    expect(typeof edgeId2).toBe("string");
+    await edgeInspectorHandlers.onDeleteEdge(edgeId2);
+    edgeInspectorHandlers.onUndoEdge();
+    edgeInspectorHandlers.onRedoEdge();
+    await flush();
+
+    // Export with a name that slugifies to empty to hit fileBaseName fallback.
+    document.getElementById("export-project")!.click();
+    await flush();
+
+    // Import change with no file (early return branch).
+    const importInput = document.getElementById("import-file") as HTMLInputElement;
+    Object.defineProperty(importInput, "files", { value: [], configurable: true });
+    importInput.dispatchEvent(new Event("change"));
+    await flush();
+
+    // Invalid JSON import triggers error alert; dismiss it.
+    const badFile = new File(["{not json"], "bad.json", { type: "application/json" });
+    Object.defineProperty(importInput, "files", { value: [badFile], configurable: true });
+    importInput.dispatchEvent(new Event("change"));
+    await flush();
+    const alert = document.querySelector("#alert-region .alert");
+    expect(alert).not.toBeNull();
+    expect(alert?.getAttribute("role")).toBe("alert");
+    (alert?.querySelector("button") as HTMLButtonElement).click();
+    await flush();
+    expect(document.querySelector("#alert-region .alert")).toBeNull();
+
+    // Import collision: confirm import path.
+    const exportFile = {
+      format: "node-graph/project",
+      formatVersion: 1,
+      exportedAt: "2026-01-01T00:00:00.000Z",
+      graph: makeFixtureGraph(id, "Collision Confirm"),
+    };
+    const colliding = new File([JSON.stringify(exportFile)], "proj.json", { type: "application/json" });
+    Object.defineProperty(importInput, "files", { value: [colliding], configurable: true });
+    importInput.dispatchEvent(new Event("change"));
+    await flush();
+    const confirmImport = document.querySelector("#confirm-bar .btn-danger") as HTMLButtonElement;
+    expect(confirmImport?.textContent).toContain("Confirm import");
+    confirmImport.click();
+    await flush();
+
+    // Delete confirm path.
+    document.getElementById("delete-project")!.click();
+    await flush();
+    const confirmDelete = document.querySelector("#confirm-bar .btn-danger") as HTMLButtonElement;
+    expect(confirmDelete?.textContent).toContain("Confirm delete");
+    confirmDelete.click();
+    await flush();
+    expect(document.querySelector("#confirm-bar .confirm-bar")).toBeNull();
+
+    vi.doUnmock("./outline");
+    vi.doUnmock("./edge-inspector");
+  });
+
+  it("shows bootstrap error when init fails (status element present)", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    const err = new Error("boom");
+    vi.doMock("./workspace", async () => {
+      const actual = await vi.importActual<typeof import("./workspace")>("./workspace");
+      return {
+        ...actual,
+        createWorkspace: () => {
+          const ws = actual.createWorkspace();
+          return {
+            ...ws,
+            init: async () => {
+              throw err;
+            },
+          };
+        },
+      };
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await import("./main");
+    await flush();
+    expect(statusText()).toBe("Error loading project");
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+    vi.doUnmock("./workspace");
+  });
+
+  it("handles bootstrap error when status element is missing", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    const err = new Error("boom");
+    vi.doMock("./workspace", async () => {
+      const actual = await vi.importActual<typeof import("./workspace")>("./workspace");
+      return {
+        ...actual,
+        createWorkspace: () => {
+          const ws = actual.createWorkspace();
+          return {
+            ...ws,
+            init: async () => {
+              document.getElementById("project-status")?.remove();
+              throw err;
+            },
+          };
+        },
+      };
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await import("./main");
+    await flush();
+    expect(document.getElementById("project-status")).toBeNull();
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+    vi.doUnmock("./workspace");
+  });
+
+  it("covers guarded UI branches for empty select/delete/export and null workspace results", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+
+    let capturedEdgeInspectorHandlers: Record<string, (...args: unknown[]) => unknown> | null = null;
+    let capturedCanvasHandlers: Record<string, (...args: unknown[]) => unknown> | null = null;
+
+    vi.doMock("./edge-inspector", async () => {
+      const actual = await vi.importActual<typeof import("./edge-inspector")>("./edge-inspector");
+      return {
+        ...actual,
+        createEdgeInspector: (handlers: unknown) => {
+          capturedEdgeInspectorHandlers = handlers as Record<string, (...args: unknown[]) => unknown>;
+          return (actual.createEdgeInspector as (...a: unknown[]) => unknown)(handlers);
+        },
+      };
+    });
+    vi.doMock("./canvas", async () => {
+      const actual = await vi.importActual<typeof import("./canvas")>("./canvas");
+      return {
+        ...actual,
+        createCanvasView: (options: unknown) => {
+          capturedCanvasHandlers = options as Record<string, (...args: unknown[]) => unknown>;
+          return (actual.createCanvasView as (...a: unknown[]) => unknown)(options);
+        },
+      };
+    });
+
+    const fakeState: Record<string, unknown> = {
+      projects: [],
+      activeProjectId: null,
+      activeGraph: null,
+      pendingDeleteId: "missing-id",
+      pendingImport: null,
+      alert: null,
+      canUndo: false,
+      canRedo: false,
+      canUndoEdges: false,
+      canRedoEdges: false,
+    };
+
+    const listeners = new Set<(s: unknown) => void>();
+    vi.doMock("./workspace", async () => {
+      return {
+        createWorkspace: () => ({
+          subscribe: (cb: (s: unknown) => void) => {
+            listeners.add(cb);
+            return () => listeners.delete(cb);
+          },
+          getState: () => fakeState,
+          init: async () => {},
+          createNode: vi.fn(async () => null),
+          createEdge: vi.fn(async () => null),
+          updateNode: vi.fn(async () => false),
+          updateEdge: vi.fn(async () => false),
+          deleteEdge: vi.fn(async () => false),
+          reverseEdge: vi.fn(async () => false),
+          createEdgeType: vi.fn(async () => null),
+          updateEdgeType: vi.fn(async () => false),
+          deleteEdgeType: vi.fn(async () => false),
+          undoEdgeChange: vi.fn(async () => false),
+          redoEdgeChange: vi.fn(async () => false),
+          undoNodeChange: vi.fn(async () => false),
+          redoNodeChange: vi.fn(async () => false),
+          moveNode: vi.fn(async () => false),
+          switchProject: vi.fn(async () => {}),
+          createProject: vi.fn(async () => {}),
+          requestDelete: vi.fn(async () => {}),
+          exportActiveProject: vi.fn(async () => null),
+          importJsonText: vi.fn(async () => {}),
+          dismissAlert: vi.fn(),
+          confirmImport: vi.fn(async () => {}),
+          cancelImport: vi.fn(),
+          confirmDelete: vi.fn(async () => {}),
+          cancelDelete: vi.fn(),
+        }),
+      };
+    });
+
+    await import("./main");
+    await flush();
+
+    // Rerender with a pendingDeleteId that has no matching project (name fallback).
+    for (const cb of listeners) cb(fakeState);
+    await flush();
+    expect(document.getElementById("confirm-bar")?.textContent).toContain("Delete \"missing-id\"?");
+
+    // select change with empty value (guard branch).
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = "";
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    // delete click with no active project (guard branch).
+    const deleteBtn = document.getElementById("delete-project") as HTMLButtonElement;
+    deleteBtn.disabled = false;
+    deleteBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+
+    // export returns null (no download).
+    const exportBtn = document.getElementById("export-project") as HTMLButtonElement;
+    exportBtn.disabled = false;
+    exportBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+
+    // createNodeAndSelect when createNode returns null.
+    const newNodeBtn = document.getElementById("canvas-new-node") as HTMLButtonElement;
+    newNodeBtn.disabled = false;
+    newNodeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+
+    // canvas onCreateEdge returns null (no selection update).
+    expect(capturedCanvasHandlers).not.toBeNull();
+    const canvasHandlers = capturedCanvasHandlers!;
+    const created = await canvasHandlers.onCreateEdge({
+      sourceId: "n1", targetId: "n2", typeId: "causes", directed: true, properties: {},
+    });
+    expect(created).toBeNull();
+
+    // canvas onDeleteEdge returns false and selection does not match -> no clear.
+    const g = makeFixtureGraph("p1", "World");
+    g.edges = [{
+      id: "e1", projectId: "p1", sourceId: "p1-n1", targetId: "p1-n1",
+      typeId: "causes", directed: true, properties: {},
+    }];
+    fakeState.activeGraph = g;
+    for (const cb of listeners) cb(fakeState);
+    await flush();
+    const deleted = await canvasHandlers.onDeleteEdge("e1");
+    expect(deleted).toBe(false);
+
+    // edge inspector onDeleteEdge wiring (main.ts line 141).
+    expect(capturedEdgeInspectorHandlers).not.toBeNull();
+    await capturedEdgeInspectorHandlers!.onDeleteEdge("e1");
+
+    vi.doUnmock("./workspace");
+    vi.doUnmock("./canvas");
+    vi.doUnmock("./edge-inspector");
   });
 });

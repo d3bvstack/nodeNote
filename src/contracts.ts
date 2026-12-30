@@ -1,4 +1,4 @@
-// TypeScript types matching .agent/contracts/graph.md `ctr:graph@v2`
+// TypeScript types matching .agent/contracts/graph.md `ctr:graph@v3`
 
 // Identifiers are opaque unique strings (UUID or equivalent), stable
 // across export/import round-trips.
@@ -46,6 +46,13 @@ export interface EdgeTypeDef {
   builtin: boolean;
 }
 
+export type EdgeSide = "top" | "right" | "bottom" | "left";
+
+export interface EdgeAnchor {
+  side: EdgeSide;
+  t: number; // 0..1 along side (clamped on read)
+}
+
 // GraphEdge interface - matches GraphEdge in contract
 export interface GraphEdge {
   id: Id;
@@ -55,10 +62,13 @@ export interface GraphEdge {
   typeId: string; // references EdgeTypeDef.id in this Project
   directed: boolean; // default from EdgeTypeDef.directedByDefault
   properties: Record<string, JsonValue>;
+  sourceAnchor?: EdgeAnchor; // optional; absent = auto border snap
+  targetAnchor?: EdgeAnchor; // optional; absent = auto border snap
+  bend?: number; // optional signed px curve offset; absent = auto
   // Multiple edges between the same pair (even same type) are legal.
 }
 
-// Seeded edge types - from ctr:graph@v2 (exported as value for runtime use)
+// Seeded edge types - from ctr:graph@v3 (exported as value for runtime use)
 export const SEEDED_EDGE_TYPES: EdgeTypeDef[] = [
   { id: "causes",      name: "causes",      directedByDefault: true,  builtin: true },
   { id: "located-in",  name: "located in",  directedByDefault: true,  builtin: true },

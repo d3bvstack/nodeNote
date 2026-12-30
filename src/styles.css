@@ -920,6 +920,139 @@ textarea.node-input {
   font-variant-numeric: tabular-nums;
 }
 
+
+.canvas-edge-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.canvas-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.canvas-edge-line {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.canvas-edge[data-edge-type="causes"] .canvas-edge-line { stroke: var(--color-edge-causes); }
+.canvas-edge[data-edge-type="located-in"] .canvas-edge-line { stroke: var(--color-edge-located-in); }
+.canvas-edge[data-edge-type="allied-with"] .canvas-edge-line { stroke: var(--color-edge-allied-with); }
+.canvas-edge[data-edge-type="precedes"] .canvas-edge-line { stroke: var(--color-edge-precedes); }
+.canvas-edge[data-edge-type="opposes"] .canvas-edge-line { stroke: var(--color-edge-opposes); }
+.canvas-edge[data-edge-type="mentions"] .canvas-edge-line { stroke: var(--color-edge-mentions); }
+.canvas-edge:not([data-edge-type="causes"]):not([data-edge-type="located-in"]):not([data-edge-type="allied-with"]):not([data-edge-type="precedes"]):not([data-edge-type="opposes"]):not([data-edge-type="mentions"]) .canvas-edge-line { stroke: var(--color-edge-custom); }
+
+.canvas-edge-selected .canvas-edge-line,
+.canvas-edge[data-selected="true"] .canvas-edge-line {
+  stroke-width: 2.5;
+  stroke: var(--color-action-primary);
+}
+
+.canvas-edge:focus-visible {
+  outline: none;
+}
+
+.canvas-edge:focus-visible .canvas-edge-line {
+  filter: drop-shadow(0 0 0.5px var(--color-focus-ring));
+  stroke-width: 2.5;
+}
+
+.canvas-edge-label {
+  pointer-events: none;
+}
+
+.canvas-edge-label rect {
+  fill: var(--color-surface-card);
+  stroke: var(--color-border-subtle);
+  stroke-width: 1;
+}
+
+.canvas-edge-label text {
+  fill: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.canvas-node-connect {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+  opacity: 0;
+  transition: opacity var(--duration-instant) ease, background-color var(--duration-instant) ease;
+}
+
+.canvas-node-card:hover .canvas-node-connect,
+.canvas-node-card:focus-within .canvas-node-connect,
+.canvas-node-card-selected .canvas-node-connect {
+  opacity: 1;
+}
+
+.canvas-node-connect:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.canvas-node-connect:focus-visible {
+  opacity: 1;
+}
+
+.canvas-node-card-connect-target {
+  outline: 2px solid var(--color-action-primary);
+  outline-offset: 2px;
+}
+
+.canvas-connect-status {
+  position: absolute;
+  left: var(--space-inline-lg);
+  bottom: var(--space-stack-md);
+  padding: var(--space-stack-xs) var(--space-inline-sm);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption);
+  max-width: min(32rem, calc(100% - 2rem));
+}
+
+.canvas-connect-status:empty {
+  display: none;
+}
+
+.canvas-connect-status.sr-only:not(:empty) {
+  /* keep sr-only behavior but allow programmatic visibility; tests/style uses sr-only class */
+}
+
+.canvas-connect-preview {
+  stroke: var(--color-action-primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
 @media (max-width: 900px) {
   .workspace-layout {
     flex: none;
@@ -965,4 +1098,21 @@ textarea.node-input {
   .outline-row {
     transition: none;
   }
+}
+
+.canvas-edge-handle {
+  fill: var(--color-surface-card);
+  stroke: var(--color-border-active);
+  stroke-width: 1.5;
+  pointer-events: all;
+  cursor: grab;
+}
+.canvas-edge-handle-bend {
+  fill: var(--color-primary-soft, #e8f0ff);
+}
+.canvas-edge-handle:active {
+  cursor: grabbing;
+}
+.btn[aria-pressed="true"] {
+  border-color: var(--color-border-active);
 }

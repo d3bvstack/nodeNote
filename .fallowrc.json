@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "rules": {
+    "unused-file": "error",
+    "unused-export": "error",
+    "circular-dependency": "error",
+    "boundary-violation": "error",
+    "introduced-clone-group": "error",
+    "weakened-test": "error",
+    "added-suppression": "error",
+    "test-only-branch": "warn",
+    "diverged-clone-sibling": "warn",
+    "test-only-file": "warn",
+    "low-signal-test": "warn"
+  },
+  "lowSignalTests": {
+    "categories": [
+      "empty-test-body",
+      "discarded-test-result",
+      "no-production-reach"
+    ]
+  },
+  "duplication": {
+    "mode": "exact",
+    "minOccurrences": 3,
+    "tests": {
+      "profile": "report-only"
+    }
+  },
+  "audit": {
+    "gate": "new-only",
+    "worsened": "warn",
+    "failOnWeakening": true
+  },
+  "mutation": {
+    "cacheKey": "code",
+    "typecheck": "all"
+  }
+}

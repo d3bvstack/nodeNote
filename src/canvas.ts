@@ -1,6 +1,8 @@
 import type { EdgeAnchor, EdgeSide, GraphEdge, GraphNode, ProjectGraph } from "./contracts";
 import type { EdgeCreateFields, EdgeEditFields } from "./edges";
 import type { OutlineSelection } from "./outline";
+import { createEl } from "./dom";
+import { STATUS_LABELS, presetBadgeClass } from "./node-display";
 
 export const CANVAS_MIN_ZOOM = 0.1;
 export const CANVAS_MAX_ZOOM = 4;
@@ -38,20 +40,6 @@ export interface CanvasView {
   isEdgeToolActive(): boolean;
 }
 
-const STATUS_LABELS: Record<GraphNode["status"], string> = {
-  canon: "Canon",
-  draft: "Draft",
-  conflict: "Conflict",
-};
-
-const PRESET_CLASSES: Record<string, string> = {
-  character: "badge-preset-character",
-  scene: "badge-preset-scene",
-  location: "badge-preset-location",
-  event: "badge-preset-event",
-  lore: "badge-preset-lore",
-  note: "badge-preset-note",
-};
 
 const EDGE_COLOR_VARS: Record<string, string> = {
   causes: "var(--color-edge-causes)",
@@ -66,16 +54,6 @@ function edgeColor(typeId: string): string {
   return EDGE_COLOR_VARS[typeId] ?? "var(--color-edge-custom)";
 }
 
-function createEl<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function finiteOrZero(value: number): number {
   return Number.isFinite(value) ? value : 0;
@@ -1713,9 +1691,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         connectBtn.title = "Connect";
 
         const presetLabel = node.presetType ?? "No preset";
-        const presetClass = Object.hasOwn(PRESET_CLASSES, presetLabel)
-          ? PRESET_CLASSES[presetLabel]
-          : "badge-preset-custom";
+        const presetClass = presetBadgeClass(presetLabel);
         card.append(
           connectBtn,
           createEl("span", `canvas-node-preset badge ${presetClass}`, presetLabel),

@@ -1,4 +1,5 @@
 import type { GraphNode, JsonValue, NodeStatus } from "./contracts";
+import { cloneJson } from "./guards";
 
 export const NODE_PRESET_TYPES = [
   "character",
@@ -67,9 +68,6 @@ export interface NodeHistory {
   future: NodeHistoryEntry[];
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 export function cloneNodes(nodes: readonly GraphNode[]): GraphNode[] {
   return cloneJson([...nodes]);
@@ -182,23 +180,7 @@ export function applyNodeMove(node: GraphNode, x: number, y: number): GraphNode 
   return { ...node, properties: cloneJson(node.properties), tags: [...node.tags], x, y };
 }
 
-export function formatPropertyValue(value: JsonValue): string {
-  if (typeof value !== "string") return JSON.stringify(value);
-  try {
-    if (JSON.parse(value) !== value) return JSON.stringify(value);
-  } catch {
-    return value;
-  }
-  return value;
-}
-
-export function parsePropertyValue(text: string): JsonValue {
-  try {
-    return JSON.parse(text) as JsonValue;
-  } catch {
-    return text;
-  }
-}
+export { formatPropertyValue, parsePropertyValue } from "./properties";
 
 export function parseTagsInput(text: string): string[] {
   return normalizeTags(text.split(","));

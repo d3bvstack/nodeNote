@@ -5,6 +5,7 @@ import type {
   JsonValue,
   ProjectGraph,
 } from "./contracts";
+import { cloneJson } from "./guards";
 
 // Minimal graph context Edge operations validate against. A full
 // ProjectGraph satisfies it; tests can pass a slice-shaped fixture.
@@ -68,9 +69,6 @@ export interface EdgeHistory {
 
 export const MAX_EDGE_HISTORY_ENTRIES = 100;
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 export function cloneEdges(edges: readonly GraphEdge[]): GraphEdge[] {
   return cloneJson([...edges]);

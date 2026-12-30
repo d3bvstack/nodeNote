@@ -53,6 +53,7 @@ import {
   saveProject,
 } from "./store";
 import { planWikiLinkSync, type WikiLinkPlan } from "./wiki-links";
+import { isRecord } from "./guards";
 
 export interface WorkspaceAlert {
   kind: "error" | "status";
@@ -131,9 +132,6 @@ function writeActiveId(id: string | null): void {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function hasBasicImportShape(
   value: unknown,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GraphNode } from "./contracts";
 import {
   applyNodeEdit,
+  applyNodeMove,
   canRedoNodeHistory,
   canUndoNodeHistory,
   createGraphNode,
@@ -144,6 +145,19 @@ describe("applyNodeEdit / retypeNode / setNodeStatus", () => {
     expect(nodeFieldsEqual(fields, { ...fields, tags: ["a", " a ", ""] })).toBe(true);
     expect(nodeFieldsEqual(fields, { ...fields, title: "Different" })).toBe(false);
     expect(nodeFieldsEqual(fields, { ...fields, status: "draft" })).toBe(false);
+  });
+
+  it("moves position only, preserving every other field without mutating the input", () => {
+    const node = makeNode();
+    const moved = applyNodeMove(node, -120.5, 4000);
+    expect([moved.x, moved.y]).toEqual([-120.5, 4000]);
+    expect({ ...moved, x: node.x, y: node.y }).toEqual(node);
+
+    moved.properties.notes = { rank: "mutated" };
+    moved.tags.push("mutated");
+    expect(node.properties.notes).toEqual({ rank: "lead" });
+    expect(node.tags).toEqual(["protagonist", "north"]);
+    expect([node.x, node.y]).toEqual([12, 34]);
   });
 });
 

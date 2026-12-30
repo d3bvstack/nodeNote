@@ -178,6 +178,10 @@ export function setNodeStatus(node: GraphNode, status: NodeStatus): GraphNode {
   return applyNodeEdit(node, { ...editableFieldsOf(node), status });
 }
 
+export function applyNodeMove(node: GraphNode, x: number, y: number): GraphNode {
+  return { ...node, properties: cloneJson(node.properties), tags: [...node.tags], x, y };
+}
+
 export function formatPropertyValue(value: JsonValue): string {
   if (typeof value !== "string") return JSON.stringify(value);
   try {

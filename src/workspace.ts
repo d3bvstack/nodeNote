@@ -6,6 +6,7 @@ import type {
 import { SEEDED_EDGE_TYPES } from "./contracts";
 import {
   applyNodeEdit,
+  applyNodeMove,
   canRedoNodeHistory,
   canUndoNodeHistory,
   cloneNodes,
@@ -93,6 +94,7 @@ export interface Workspace {
     fields: NodeEditFields,
     confirmedTitles?: readonly string[],
   ): Promise<boolean>;
+  moveNode(id: string, x: number, y: number): Promise<boolean>;
   undoNodeChange(): Promise<void>;
   redoNodeChange(): Promise<void>;
   createEdge(fields: EdgeCreateFields): Promise<string | null>;
@@ -627,6 +629,38 @@ export function createWorkspace(): Workspace {
     });
   }
 
+  async function moveNode(id: string, x: number, y: number): Promise<boolean> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = nodeHistoryGeneration;
+    return enqueueNodeCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to move a Node in.");
+        return false;
+      }
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        setError("Node position must be a finite number.");
+        return false;
+      }
+      const existing = graph.nodes.find((node) => node.id === id);
+      if (!existing) {
+        setError("Node not found.");
+        return false;
+      }
+      if (existing.x === x && existing.y === y) {
+        return false;
+      }
+      const moved = applyNodeMove(existing, x, y);
+      const nextNodes = graph.nodes.map((node) => (node.id === id ? moved : node));
+      return commitNodeChange(
+        nextNodes,
+        pushNodeHistory(nodeHistory, "Move node", graph.nodes, nextNodes),
+        `Moved node "${moved.title}".`,
+      );
+    });
+  }
+
   async function undoNodeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
@@ -996,6 +1030,7 @@ export function createWorkspace(): Workspace {
     dismissAlert,
     createNode,
     updateNode,
+    moveNode,
     undoNodeChange,
     redoNodeChange,
     createEdge,

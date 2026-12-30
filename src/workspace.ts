@@ -164,7 +164,7 @@ export function createWorkspace(): Workspace {
   let nodeHistoryGeneration = 0;
   let edgeHistory: EdgeHistory = createEdgeHistory();
   let edgeHistoryGeneration = 0;
-  let nodeCommitChain: Promise<unknown> = Promise.resolve();
+  let commitChain: Promise<unknown> = Promise.resolve();
   const listeners = new Set<WorkspaceListener>();
 
   function emit(): void {
@@ -182,16 +182,23 @@ export function createWorkspace(): Workspace {
 
   // Resets both histories: every project switch/create/import/delete path
   // funnels through here, and Edge history must not leak across Projects.
-  function resetNodeHistory(): void {
+  function resetHistories(): void {
     nodeHistory = createNodeHistory();
     nodeHistoryGeneration += 1;
     edgeHistory = createEdgeHistory();
     edgeHistoryGeneration += 1;
   }
 
-  function enqueueNodeCommit<T>(task: () => Promise<T>): Promise<T> {
-    const result = nodeCommitChain.then(task, task);
-    nodeCommitChain = result.then(
+  function clearedHistoryFlags(): Pick<
+    WorkspaceState,
+    "canUndo" | "canRedo" | "canUndoEdges" | "canRedoEdges"
+  > {
+    return { canUndo: false, canRedo: false, canUndoEdges: false, canRedoEdges: false };
+  }
+
+  function enqueueCommit<T>(task: () => Promise<T>): Promise<T> {
+    const result = commitChain.then(task, task);
+    commitChain = result.then(
       () => undefined,
       () => undefined,
     );
@@ -256,7 +263,7 @@ export function createWorkspace(): Workspace {
       }
     }
 
-    resetNodeHistory();
+    resetHistories();
     setState({
       projects,
       activeProjectId,
@@ -264,10 +271,7 @@ export function createWorkspace(): Workspace {
       alert: null,
       pendingImport: null,
       pendingDeleteId: null,
-      canUndo: false,
-      canRedo: false,
-      canUndoEdges: false,
-      canRedoEdges: false,
+      ...clearedHistoryFlags(),
     });
   }
 
@@ -290,17 +294,14 @@ export function createWorkspace(): Workspace {
     await saveProject(graph);
     const projects = await listProjects();
     writeActiveId(id);
-    resetNodeHistory();
+    resetHistories();
     setState({
       projects,
       activeProjectId: id,
       activeGraph: graph,
       pendingDeleteId: null,
       pendingImport: null,
-      canUndo: false,
-      canRedo: false,
-      canUndoEdges: false,
-      canRedoEdges: false,
+      ...clearedHistoryFlags(),
       alert: { kind: "status", message: `Created project "${graph.project.name}".` },
     });
   }
@@ -312,17 +313,14 @@ export function createWorkspace(): Workspace {
       return;
     }
     writeActiveId(id);
-    resetNodeHistory();
+    resetHistories();
     setState({
       activeProjectId: id,
       activeGraph: graph,
       pendingDeleteId: null,
       pendingImport: null,
       alert: null,
-      canUndo: false,
-      canRedo: false,
-      canUndoEdges: false,
-      canRedoEdges: false,
+      ...clearedHistoryFlags(),
     });
   }
 
@@ -345,32 +343,26 @@ export function createWorkspace(): Workspace {
         const next = await loadProject(projects[0].id);
         if (next) {
           writeActiveId(next.project.id);
-          resetNodeHistory();
+          resetHistories();
           setState({
             projects,
             activeProjectId: next.project.id,
             activeGraph: next,
             pendingDeleteId: null,
-            canUndo: false,
-            canRedo: false,
-            canUndoEdges: false,
-            canRedoEdges: false,
+            ...clearedHistoryFlags(),
             alert: { kind: "status", message: "Project deleted." },
           });
           return;
         }
       }
       writeActiveId(null);
-      resetNodeHistory();
+      resetHistories();
       setState({
         projects,
         activeProjectId: null,
         activeGraph: null,
         pendingDeleteId: null,
-        canUndo: false,
-        canRedo: false,
-        canUndoEdges: false,
-        canRedoEdges: false,
+        ...clearedHistoryFlags(),
         alert: { kind: "status", message: "Project deleted." },
       });
       return;
@@ -423,17 +415,14 @@ export function createWorkspace(): Workspace {
       const imported = await importProject(candidate);
       const projects = await listProjects();
       writeActiveId(imported.project.id);
-      resetNodeHistory();
+      resetHistories();
       setState({
         projects,
         activeProjectId: imported.project.id,
         activeGraph: imported,
         pendingImport: null,
         pendingDeleteId: null,
-        canUndo: false,
-        canRedo: false,
-        canUndoEdges: false,
-        canRedoEdges: false,
+        ...clearedHistoryFlags(),
         alert: { kind: "status", message: `Imported project "${imported.project.name}".` },
       });
     } catch (err) {
@@ -449,17 +438,14 @@ export function createWorkspace(): Workspace {
       const imported = await importProject(pending);
       const projects = await listProjects();
       writeActiveId(imported.project.id);
-      resetNodeHistory();
+      resetHistories();
       setState({
         projects,
         activeProjectId: imported.project.id,
         activeGraph: imported,
         pendingImport: null,
         pendingDeleteId: null,
-        canUndo: false,
-        canRedo: false,
-        canUndoEdges: false,
-        canRedoEdges: false,
+        ...clearedHistoryFlags(),
         alert: { kind: "status", message: `Imported project "${imported.project.name}".` },
       });
     } catch (err) {
@@ -532,7 +518,7 @@ export function createWorkspace(): Workspace {
   async function createNode(fields?: NodeCreateFields): Promise<string | null> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return null;
       const graph = state.activeGraph;
       if (!graph) {
@@ -558,7 +544,7 @@ export function createWorkspace(): Workspace {
   ): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -630,7 +616,7 @@ export function createWorkspace(): Workspace {
   async function moveNode(id: string, x: number, y: number): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -662,7 +648,7 @@ export function createWorkspace(): Workspace {
   async function undoNodeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
-    await enqueueNodeCommit(async () => {
+    await enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return;
       const result = undoNodeHistory(nodeHistory);
       if (!result) return;
@@ -673,7 +659,7 @@ export function createWorkspace(): Workspace {
   async function redoNodeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = nodeHistoryGeneration;
-    await enqueueNodeCommit(async () => {
+    await enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return;
       const result = redoNodeHistory(nodeHistory);
       if (!result) return;
@@ -754,7 +740,7 @@ export function createWorkspace(): Workspace {
   async function createEdge(fields: EdgeCreateFields): Promise<string | null> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return null;
       const graph = state.activeGraph;
       if (!graph) {
@@ -782,7 +768,7 @@ export function createWorkspace(): Workspace {
   async function updateEdge(id: string, fields: EdgeEditFields): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -820,7 +806,7 @@ export function createWorkspace(): Workspace {
   async function deleteEdge(id: string): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -847,7 +833,7 @@ export function createWorkspace(): Workspace {
   async function reverseEdge(id: string): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -879,7 +865,7 @@ export function createWorkspace(): Workspace {
   async function createEdgeType(fields: EdgeTypeCreateFields): Promise<string | null> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return null;
       const graph = state.activeGraph;
       if (!graph) {
@@ -913,7 +899,7 @@ export function createWorkspace(): Workspace {
   ): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -954,7 +940,7 @@ export function createWorkspace(): Workspace {
   async function deleteEdgeType(typeId: string): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    return enqueueNodeCommit(async () => {
+    return enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
       if (!graph) {
@@ -981,7 +967,7 @@ export function createWorkspace(): Workspace {
   async function undoEdgeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    await enqueueNodeCommit(async () => {
+    await enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return;
       const result = undoEdgeHistory(edgeHistory);
       if (!result) return;
@@ -992,7 +978,7 @@ export function createWorkspace(): Workspace {
   async function redoEdgeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
     const queuedGeneration = edgeHistoryGeneration;
-    await enqueueNodeCommit(async () => {
+    await enqueueCommit(async () => {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return;
       const result = redoEdgeHistory(edgeHistory);
       if (!result) return;

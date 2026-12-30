@@ -9,9 +9,10 @@ and no backend.
 Status. The design is confirmed and frozen. The PWA shell, Project
 workspace with Outline view and export/import, Outline Node editing
 with preset re-typing and author-set Status, and Outline Edge editing
-with seeded and custom types are built. Node/Edge Canvas editing and
-wiki-link sync are not built yet. The development status section below
-lists the next steps.
+with seeded and custom types are built. The Canvas view shows Node
+cards at persisted positions with pan/zoom, drag, and keyboard moves
+(undoable); Canvas Edge rendering is the next slice. The development
+status section below lists the next steps.
 
 ## What it is
 
@@ -108,7 +109,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 42,
+  "file_count": 47,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -129,10 +130,14 @@ governs visual details only.
       "vite.config.ts"
     ],
     "src": [
+      "src/canvas.test.ts",
+      "src/canvas.ts",
       "src/contracts.test.ts",
       "src/contracts.ts",
       "src/edges.test.ts",
       "src/edges.ts",
+      "src/inspector.test.ts",
+      "src/inspector.ts",
       "src/main-bootstrap-error.test.ts",
       "src/main.test.ts",
       "src/main.ts",
@@ -154,6 +159,7 @@ governs visual details only.
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
       "src/workspace-nodes.test.ts",
+      "src/workspace-position.test.ts",
       "src/workspace-wiki-links.test.ts",
       "src/workspace.test.ts",
       "src/workspace.ts"
@@ -221,6 +227,16 @@ governs visual details only.
       "purpose": "NPM package metadata, scripts, and dependency declarations."
     },
     {
+      "path": "src/canvas.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the Canvas view: DOM card rendering at persisted x/y, selection, drag-to-move commit, keyboard move/zoom, pan/zoom view state, and focus restore."
+    },
+    {
+      "path": "src/canvas.ts",
+      "kind": "source",
+      "purpose": "Canvas view: infinite pan/zoom viewport with SVG dot background and DOM Node cards at persisted x/y; drag and keyboard Node moves commit through a handler."
+    },
+    {
       "path": "src/contracts.test.ts",
       "kind": "test",
       "purpose": "Tests for ctr:graph@v2 type/contract helpers."
@@ -239,6 +255,16 @@ governs visual details only.
       "path": "src/edges.ts",
       "kind": "source",
       "purpose": "Pure Edge domain operations (create/edit/reverse/delete, custom Edge types) plus snapshot undo/redo history over the {edges, edgeTypes} slice."
+    },
+    {
+      "path": "src/inspector.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the shared Node inspector: sync/load, dirty preservation, explicit save, and wiki-link confirmation."
+    },
+    {
+      "path": "src/inspector.ts",
+      "kind": "source",
+      "purpose": "Shared Node inspector (preset/Status/properties/tags/Markdown editing with explicit save and wiki-link confirmation) used by the Outline and Canvas views."
     },
     {
       "path": "src/main-bootstrap-error.test.ts",
@@ -346,6 +372,11 @@ governs visual details only.
       "purpose": "Tests for workspace Node operations: persisted create/edit/re-type, author-set Status defaults, Edge preservation, undo/redo persistence, no-op updates, and history reset on Project switch."
     },
     {
+      "path": "src/workspace-position.test.ts",
+      "kind": "test",
+      "purpose": "Tests for Node position persistence: moveNode commits one undoable history entry, persists x/y, and undo/redo restores the moved position."
+    },
+    {
       "path": "src/workspace-wiki-links.test.ts",
       "kind": "test",
       "purpose": "Tests for workspace wiki-link persistence: atomic prose/Node/mentions-Edge commit in one undoable history boundary, confirmation requirement for unresolved titles, preserved Edges after link removal, and error on missing mentions type."
@@ -397,7 +428,9 @@ direction defaults from the Edge type and can be overridden, and free
 properties ride along — through the matching domain/history boundary
 in `src/edges.ts`, plus per-Project custom Edge types (create, edit,
 delete; built-in types are immutable and an in-use type cannot be
-deleted). Wiki-link mentions sync and the Canvas UI are still pending.
+deleted). Wiki-link mentions sync is done. The Canvas view renders
+Node cards at persisted positions; Canvas Edge rendering is the next
+slice.
 
 Run locally:
 
@@ -431,8 +464,11 @@ Next steps:
    Status, Edge create/edit/delete with seeded and custom types, and
    undo/redo are done and tested. Wiki-links and Group frames are still
    pending.
-4. [ ] Build the Canvas and Outline interface. The Outline list, Node
-   inspector, and Edge inspector are done; the Canvas is still pending.
+4. [x] Build the Canvas and Outline interface. The Outline list, Node
+   inspector, and Edge inspector are done. The Canvas Node view (DOM
+   cards at persisted x/y, pan/zoom, drag and keyboard moves through
+   the shared inspector/history boundary) is done; Canvas Edge
+   rendering is the next slice.
 5. [ ] Run the acceptance checks from `spec:node-graph@v2`. The checks
    include typecheck, lint, tests, a 1,000-Node interaction test, and an
    offline test.

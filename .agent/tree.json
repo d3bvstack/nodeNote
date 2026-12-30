@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-28T21:53:43.551Z",
+  "updated_at": "2026-12-30T10:25:19.273Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -572,6 +572,425 @@
       "verdict": "PASS",
       "log_ref": null,
       "summary": "VER PASS"
+    },
+    "exp-08-1": {
+      "id": "exp-08-1",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Map exact interfaces in main/workspace/nodes/outline/styles needed for Issue #8 Canvas slices 1-3; report symbols, signatures, line refs, test patterns, risks",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/**"
+      ],
+      "refs": [
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "design:node-graph/dec-020-views-scope",
+        "src/main.ts",
+        "src/workspace.ts",
+        "src/nodes.ts",
+        "src/outline.ts",
+        "src/styles.css",
+        "src/main.test.ts",
+        "src/workspace-nodes.test.ts",
+        "src/nodes.test.ts",
+        "src/outline.test.ts",
+        "DESIGN.md"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": null,
+        "lint": null,
+        "test": null
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-08.1": {
+      "id": "sub-08.1",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Slice1 Issue#8: add applyNodeMove pure helper + Workspace.moveNode undoable persisted position mutation with tests",
+      "deps": [],
+      "rw": [
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/nodes.test.ts",
+        "src/workspace-position.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/outline.ts",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/styles.css",
+        "src/store.ts",
+        "vite.config.ts",
+        "package.json"
+      ],
+      "refs": [
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "sym:applyNodeEdit",
+        "sym:createGraphNode",
+        "sym:Workspace.createNode",
+        "sym:Workspace.updateNode",
+        "src/workspace.ts#L476-L552",
+        "src/workspace.ts#L554-L628",
+        "src/nodes.ts#L139-L179",
+        "src/workspace-nodes.test.ts#L1-L44"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "223/223"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-08.2": {
+      "id": "sub-08.2",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Slice2 Issue#8: extract shared Node inspector to src/inspector.ts; outline optional external inspector, zero behavior change",
+      "deps": [],
+      "rw": [
+        "src/inspector.ts",
+        "src/outline.ts",
+        "src/inspector.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/styles.css",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/outline.test.ts",
+        "src/outline-inspector.test.ts",
+        "src/outline-edge.test.ts",
+        "src/outline-wiki-links.test.ts",
+        "vite.config.ts",
+        "package.json"
+      ],
+      "refs": [
+        "artifact:plan-08-slice2-inspector",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "src/outline.ts#L163-L399",
+        "src/outline.ts#L749-L886",
+        "src/outline.ts#L888-L980",
+        "src/outline-inspector.test.ts"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "229/229"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-08.3": {
+      "id": "sub-08.3",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Slice3 Issue#8: create src/canvas.ts DOM-card/SVG-bg pan-zoom-drag-keyboard Canvas view + canvas.test.ts per frozen spec",
+      "deps": [],
+      "rw": [
+        "src/canvas.ts",
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/main.ts",
+        "src/outline.ts",
+        "src/inspector.ts",
+        "src/styles.css",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/store.ts",
+        "vite.config.ts",
+        "package.json"
+      ],
+      "refs": [
+        "artifact:plan-08-slice3-canvas",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "design:node-graph/dec-020-views-scope",
+        "DESIGN.md#L341-L366",
+        "src/outline.ts#L24-L34",
+        "src/inspector.ts#L1-L50"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "258/258"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-08.4": {
+      "id": "sub-08.4",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Slice4 Issue#8: wire Canvas/Outline toggle+shared inspector+moveNode in main.ts, canvas styles, main tests per frozen spec",
+      "deps": [],
+      "rw": [
+        "src/main.ts",
+        "src/styles.css",
+        "src/main.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        "src/inspector.ts",
+        "src/inspector.test.ts",
+        "src/outline.ts",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/store.ts",
+        "vite.config.ts",
+        "package.json",
+        "README.md"
+      ],
+      "refs": [
+        "artifact:plan-08-slice4-main-styles",
+        "artifact:plan-08-slice3-canvas",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "design:node-graph/dec-020-views-scope",
+        "sym:Workspace.moveNode",
+        "src/inspector.ts#L12-L44",
+        "src/canvas.ts#L15-L23",
+        "src/main.ts#L17-L43",
+        "src/main.test.ts"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "260/260"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "ver-08-1": {
+      "id": "ver-08-1",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Tier2 adversarial verify Issue#8 Canvas working-tree diff vs acceptance criteria; report defects only with loc+fix",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/**",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "refs": [
+        "artifact:tier0-issue8",
+        "artifact:plan-08-slice2-inspector",
+        "artifact:plan-08-slice3-canvas",
+        "artifact:plan-08-slice4-main-styles",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "design:node-graph/dec-020-views-scope",
+        "src/canvas.ts",
+        "src/inspector.ts",
+        "src/main.ts",
+        "src/workspace.ts",
+        "src/nodes.ts",
+        "src/outline.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/inspector.test.ts",
+        "src/workspace-position.test.ts",
+        "src/main.test.ts"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "sub-08.5": {
+      "id": "sub-08.5",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Repair ver-08-1: pointer capture on canvas drags + focusable viewport for keyboard parity, with tests",
+      "deps": [],
+      "rw": [
+        "src/canvas.ts",
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/contracts.ts",
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/inspector.ts",
+        "src/inspector.test.ts",
+        "src/outline.ts",
+        "src/nodes.ts",
+        "src/workspace.ts",
+        "src/styles.css",
+        "src/store.ts",
+        "vite.config.ts",
+        "package.json",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "refs": [
+        "artifact:ver-08-1-defects",
+        "artifact:plan-08-slice3-canvas",
+        "src/canvas.ts#L79-L190",
+        "src/canvas.ts#L218-L312",
+        "src/canvas.test.ts"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": 1,
+        "type": 1,
+        "lint": 1,
+        "test": "265/265"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "ver-08-2": {
+      "id": "ver-08-2",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Tier2 round2: verify ver-08-1 defects repaired in src/canvas.ts and no new defects vs Issue#8 acceptance",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/**",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "refs": [
+        "artifact:tier0-issue8-r2",
+        "artifact:tier0-issue8",
+        "artifact:ver-08-1-defects",
+        "artifact:plan-08-slice3-canvas",
+        "artifact:plan-08-slice4-main-styles",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        "src/main.ts",
+        "src/inspector.ts",
+        "src/workspace.ts"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "ver-layout-1": {
+      "id": "ver-layout-1",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Verify side-by-side layout fix: inspector docks right of Outline/Canvas pane (not bottom), <=900px stacks, canvas still fills pane; defects only",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/**",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "refs": [
+        "artifact:tier0-layout-fix",
+        "spec:node-graph@v2",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "DESIGN.md#L264-L294",
+        "src/main.ts#L36-L60",
+        "src/main.ts#L154-L185",
+        "src/styles.css#L688-L740",
+        "src/main.test.ts#L296-L350"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "ver-layout-2": {
+      "id": "ver-layout-2",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Tier2 round2: verify ver-layout-1 stacked-height + stylesheet-test defects repaired; no new layout defects",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        ".agent/**",
+        "src/**",
+        "README.md",
+        "AGENTS.md"
+      ],
+      "refs": [
+        "artifact:ver-layout-1-defects",
+        "artifact:tier0-layout-fix",
+        "spec:node-graph@v2",
+        "DESIGN.md#L264-L294",
+        "src/styles.css#L688-L750",
+        "src/styles.css#L810-L845",
+        "src/main.ts#L36-L60",
+        "src/main.test.ts#L296-L400"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": null,
+      "log_ref": null,
+      "summary": "child execution failed"
     }
   }
 }

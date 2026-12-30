@@ -42,6 +42,30 @@ function makeFixtureGraph(id: string, name: string): ProjectGraph {
   };
 }
 
+function pointerDownEvent(): MouseEvent {
+  return new MouseEvent("pointerdown", {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: 0,
+    clientY: 0,
+  });
+}
+
+function keyDownEvent(key: string): MouseEvent {
+  const event = new MouseEvent("keydown", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "key", { value: key });
+  return event;
+}
+
+function titleInputValue(): string {
+  return (document.getElementById("node-title") as HTMLInputElement).value;
+}
+
+function buttonDisabled(id: string): boolean {
+  return (document.getElementById(id) as HTMLButtonElement).disabled;
+}
+
 describe("main bootstrap", () => {
   it("creates a project, persists it, and reloads it on the next boot", async () => {
     vi.resetModules();
@@ -267,5 +291,202 @@ describe("main bootstrap", () => {
     await import("./main");
     await flush();
     expect(statusText()).toContain("1 edges");
+  });
+
+  it("defaults to Outline and toggles to Canvas preserving shared selection and inspector", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    expect(document.getElementById("view-toggle-canvas")?.getAttribute("data-view")).toBe("canvas");
+    expect(document.getElementById("view-toggle-outline")?.getAttribute("data-view")).toBe("outline");
+    expect(document.getElementById("view-toggle-outline")?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.getElementById("view-toggle-canvas")?.getAttribute("aria-pressed")).toBe("false");
+    expect(document.getElementById("outline-host")?.hidden).toBe(false);
+    expect(document.getElementById("canvas-host")?.hidden).toBe(true);
+    expect(document.getElementById("canvas-toolbar")?.hidden).toBe(true);
+
+    // Overlay layout: view toggle and inspector float over the view pane.
+    const layout = document.querySelector<HTMLElement>(".workspace-layout")!;
+    expect(layout).not.toBeNull();
+    const pane = layout.querySelector<HTMLElement>(".view-pane")!;
+    expect(pane.querySelector("#outline-host")).not.toBeNull();
+    expect(pane.querySelector("#canvas-host")).not.toBeNull();
+    expect(pane.querySelector("#inspector-host")).not.toBeNull();
+    expect(pane.querySelector(".view-toggle")).not.toBeNull();
+    expect(document.getElementById("inspector-host")?.hidden).toBe(true);
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Canvas World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+    expect(statusText()).toContain("2 nodes");
+
+    (document.querySelectorAll<HTMLElement>(".outline-row")[0] as HTMLElement).click();
+    await flush();
+    expect(titleInputValue()).toBe("The Harbor");
+    expect(document.querySelector<HTMLElement>(".node-inspector")?.hidden).toBe(false);
+    expect(document.getElementById("inspector-host")?.hidden).toBe(false);
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+    expect(document.getElementById("canvas-host")?.hidden).toBe(false);
+    expect(document.getElementById("outline-host")?.hidden).toBe(true);
+    expect(document.getElementById("canvas-toolbar")?.hidden).toBe(false);
+    expect(document.getElementById("view-toggle-canvas")?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.getElementById("view-toggle-outline")?.getAttribute("aria-pressed")).toBe("false");
+
+    const cards = document.querySelectorAll<HTMLElement>(".canvas-node-card");
+    expect(cards).toHaveLength(2);
+    expect(cards[0].dataset.selected).toBe("true");
+    expect(cards[0].classList.contains("canvas-node-card-selected")).toBe(true);
+    expect(cards[1].dataset.selected).toBe("false");
+    expect(titleInputValue()).toBe("The Harbor");
+
+    cards[1].dispatchEvent(pointerDownEvent());
+    await flush();
+    expect(titleInputValue()).toBe("Second Node");
+    const updatedCards = document.querySelectorAll<HTMLElement>(".canvas-node-card");
+    expect(updatedCards[1].dataset.selected).toBe("true");
+    expect(updatedCards[0].dataset.selected).toBe("false");
+
+    document.getElementById("view-toggle-outline")!.click();
+    await flush();
+    expect(document.getElementById("outline-host")?.hidden).toBe(false);
+    expect(document.getElementById("canvas-host")?.hidden).toBe(true);
+    expect(document.getElementById("canvas-toolbar")?.hidden).toBe(true);
+    expect(document.getElementById("view-toggle-outline")?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.getElementById("view-toggle-canvas")?.getAttribute("aria-pressed")).toBe("false");
+    const rows = document.querySelectorAll<HTMLElement>(".outline-row");
+    expect(rows[1].getAttribute("aria-selected")).toBe("true");
+    expect(titleInputValue()).toBe("Second Node");
+  });
+
+  it("pins the floating overlay workspace layout in the stylesheet", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+
+    // View fills space; inspector and view toggle float over the pane.
+    expect(css).toMatch(/\.workspace-layout\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/\.view-pane\s*\{[^}]*position:\s*relative/);
+    expect(css).toMatch(/#inspector-host\s*\{[^}]*position:\s*absolute/);
+    expect(css).toMatch(/\.view-toggle\s*\{[^}]*position:\s*absolute/);
+    expect(css).toMatch(/#canvas-host\s*\{[^}]*flex:\s*1/);
+    expect(css).toMatch(/\.canvas-view\s*\{[^}]*height:\s*100%/);
+  });
+
+  it("creates and moves Nodes on Canvas, persists position, undoes/redoes via toolbar, and clears selection on project switch", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+
+    const store = await import("./store");
+    await store.saveProject(makeFixtureGraph(id, "Move World"));
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+    expect(buttonDisabled("canvas-new-node")).toBe(false);
+    expect(buttonDisabled("canvas-undo")).toBe(true);
+    expect(buttonDisabled("canvas-redo")).toBe(true);
+
+    document.getElementById("canvas-new-node")!.click();
+    await flush();
+    expect(statusText()).toContain("2 nodes");
+    expect(titleInputValue()).toBe("Untitled Node");
+    expect(buttonDisabled("canvas-undo")).toBe(false);
+    expect(buttonDisabled("canvas-redo")).toBe(true);
+
+    const card = document.querySelectorAll<HTMLElement>(".canvas-node-card")[0];
+    card.focus();
+    card.dispatchEvent(keyDownEvent("ArrowRight"));
+    await flush();
+    const saved = await store.loadProject(id);
+    const moved = saved?.nodes.find((node) => node.id === `${id}-n1`);
+    expect(moved?.x).toBe(20);
+    expect(moved?.y).toBe(20);
+    expect(buttonDisabled("canvas-undo")).toBe(false);
+
+    document.getElementById("canvas-undo")!.click();
+    await flush();
+    const afterUndo = await store.loadProject(id);
+    expect(afterUndo?.nodes.find((node) => node.id === `${id}-n1`)?.x).toBe(10);
+    expect(buttonDisabled("canvas-redo")).toBe(false);
+
+    document.getElementById("canvas-redo")!.click();
+    await flush();
+    const afterRedo = await store.loadProject(id);
+    expect(afterRedo?.nodes.find((node) => node.id === `${id}-n1`)?.x).toBe(20);
+    expect(buttonDisabled("canvas-redo")).toBe(true);
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    expect(statusText()).toContain("0 nodes");
+    expect(document.querySelectorAll(".canvas-node-card")).toHaveLength(0);
+    expect(document.querySelector<HTMLElement>(".node-inspector")?.hidden).toBe(true);
+    expect(buttonDisabled("canvas-new-node")).toBe(false);
+  });
+
+  it("shows the edge inspector as a side panel when an edge is selected in Outline", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    document.querySelector<HTMLButtonElement>(".outline-new-node")!.click();
+    await flush();
+    document.querySelector<HTMLButtonElement>(".outline-new-node")!.click();
+    await flush();
+
+    // Select a node to access edge-create, then create an edge (selects it).
+    (document.querySelectorAll<HTMLElement>(".outline-row")[0] as HTMLElement).click();
+    await flush();
+    document.querySelector<HTMLButtonElement>(".outline-create-edge")!.click();
+    await flush();
+
+    const inspectorHost = document.getElementById("inspector-host") as HTMLElement;
+    const edgeInspector = document.querySelector<HTMLElement>(".edge-inspector")!;
+    const nodeInspector = document.querySelector<HTMLElement>(".node-inspector")!;
+
+    // Edge selected => edge inspector shown as side panel; node inspector hidden.
+    expect(edgeInspector.hidden).toBe(false);
+    expect(nodeInspector.hidden).toBe(true);
+    expect(inspectorHost.hidden).toBe(false);
+    expect(inspectorHost.contains(edgeInspector)).toBe(true);
+    expect(inspectorHost.querySelector("#edge-source")).not.toBeNull();
   });
 });

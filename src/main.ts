@@ -2,7 +2,10 @@
 // Vanilla TypeScript, no framework. Rendering, workspace state, and
 // persistence live in dedicated modules so they stay testable.
 
+import { createCanvasView } from "./canvas";
 import type { ProjectExportFile } from "./contracts";
+import { createEdgeInspector } from "./edge-inspector";
+import { createNodeInspector } from "./inspector";
 import { createOutlineView, type OutlineSelection } from "./outline";
 import { createWorkspace, type WorkspaceState } from "./workspace";
 
@@ -19,25 +22,42 @@ function createRoot(): HTMLElement {
   root.id = "root";
   root.className = "app-shell";
   root.innerHTML = `
-    <header class="app-header">
-      <h1 class="app-title">Node Graph</h1>
-      <div class="project-controls">
-        <label class="sr-only" for="project-select">Active project</label>
-        <select id="project-select" class="project-select" aria-label="Active project"></select>
-        <button id="new-project" class="btn btn-primary" type="button">New Project</button>
-        <button id="delete-project" class="btn btn-danger" type="button">Delete Project</button>
-        <button id="export-project" class="btn" type="button">Export JSON</button>
-        <button id="import-project" class="btn" type="button">Import JSON</button>
-        <input id="import-file" class="sr-only" type="file" accept=".json,application/json" aria-label="Project JSON file" />
-      </div>
-    </header>
     <main class="main-content">
-      <p id="project-status" class="status-line" role="status">No project loaded</p>
-      <div id="alert-region"></div>
-      <div id="confirm-bar"></div>
-      <div id="outline-host"></div>
+      <div class="workspace-layout">
+        <div class="view-pane">
+          <header class="app-header">
+            <h1 class="app-title">Node Graph</h1>
+            <div class="project-controls">
+              <label class="sr-only" for="project-select">Active project</label>
+              <select id="project-select" class="project-select" aria-label="Active project"></select>
+              <button id="new-project" class="btn btn-primary" type="button">New Project</button>
+              <button id="delete-project" class="btn btn-danger" type="button">Delete Project</button>
+              <button id="export-project" class="btn" type="button">Export JSON</button>
+              <button id="import-project" class="btn" type="button">Import JSON</button>
+              <input id="import-file" class="sr-only" type="file" accept=".json,application/json" aria-label="Project JSON file" />
+            </div>
+          </header>
+          <div class="hud">
+            <p id="project-status" class="status-line" role="status">No project loaded</p>
+            <div id="alert-region"></div>
+            <div id="confirm-bar"></div>
+          </div>
+          <div class="view-toggle" role="group" aria-label="View">
+            <button id="view-toggle-canvas" class="btn view-toggle-btn" type="button" data-view="canvas" aria-pressed="false">Canvas</button>
+            <button id="view-toggle-outline" class="btn view-toggle-btn" type="button" data-view="outline" aria-pressed="true">Outline</button>
+          </div>
+          <div id="outline-host"></div>
+          <div id="canvas-host" hidden>
+            <div id="canvas-toolbar" class="canvas-toolbar" hidden>
+              <button id="canvas-new-node" class="btn btn-primary" type="button">New Node</button>
+              <button id="canvas-undo" class="btn" type="button">Undo</button>
+              <button id="canvas-redo" class="btn" type="button">Redo</button>
+            </div>
+          </div>
+          <div id="inspector-host" hidden></div>
+        </div>
+      </div>
     </main>
-    <footer class="app-footer">Data stored locally in IndexedDB. No cloud sync.</footer>
   `;
   return root;
 }
@@ -60,36 +80,71 @@ async function bootstrap(): Promise<void> {
   const workspace = createWorkspace();
   let selection: OutlineSelection | null = null;
   let lastActiveId: string | null = null;
+  let activeView: "outline" | "canvas" = "outline";
+
+  const outlineHost = document.getElementById("outline-host")!;
+  const canvasHost = document.getElementById("canvas-host")!;
+  const canvasToolbar = document.getElementById("canvas-toolbar")!;
+  const canvasToggleButton = document.getElementById(
+    "view-toggle-canvas",
+  ) as HTMLButtonElement;
+  const outlineToggleButton = document.getElementById(
+    "view-toggle-outline",
+  ) as HTMLButtonElement;
+  const canvasNewNodeButton = document.getElementById(
+    "canvas-new-node",
+  ) as HTMLButtonElement;
+  const canvasUndoButton = document.getElementById(
+    "canvas-undo",
+  ) as HTMLButtonElement;
+  const canvasRedoButton = document.getElementById(
+    "canvas-redo",
+  ) as HTMLButtonElement;
+  const inspectorHost = document.getElementById("inspector-host")!;
+
+  const nodeInspector = createNodeInspector({
+    onSaveNode: (nodeId, fields, confirmedTitles) =>
+      workspace.updateNode(nodeId, fields, confirmedTitles),
+  });
+  inspectorHost.append(nodeInspector.element);
+
+  function handleSelect(next: OutlineSelection): void {
+    selection = next;
+    renderActiveView(workspace.getState());
+  }
+
+  async function createNodeAndSelect(): Promise<void> {
+    const id = await workspace.createNode();
+    if (id) {
+      selection = { kind: "node", id };
+      renderActiveView(workspace.getState());
+    }
+  }
+
+  const edgeInspector = createEdgeInspector({
+    onSelect: handleSelect,
+    onCreateEdge: (fields) => workspace.createEdge(fields),
+    onSaveEdge: (edgeId, fields) => workspace.updateEdge(edgeId, fields),
+    onDeleteEdge: (edgeId) => workspace.deleteEdge(edgeId),
+    onReverseEdge: (edgeId) => workspace.reverseEdge(edgeId),
+    onCreateEdgeType: (fields) => workspace.createEdgeType(fields),
+    onSaveEdgeType: (typeId, fields) => workspace.updateEdgeType(typeId, fields),
+    onDeleteEdgeType: (typeId) => workspace.deleteEdgeType(typeId),
+    onUndoEdge: () => {
+      void workspace.undoEdgeChange();
+    },
+    onRedoEdge: () => {
+      void workspace.redoEdgeChange();
+    },
+  });
+  inspectorHost.append(edgeInspector.element);
 
   const outline = createOutlineView(
-    (next) => {
-      selection = next;
-      const state = workspace.getState();
-      outline.render(state.activeGraph, selection, {
-        canUndo: state.canUndo,
-        canRedo: state.canRedo,
-        canUndoEdges: state.canUndoEdges,
-        canRedoEdges: state.canRedoEdges,
-      });
-    },
+    handleSelect,
     {
       onCreateNode: () => {
-        void (async () => {
-          const id = await workspace.createNode();
-          if (id) {
-            selection = { kind: "node", id };
-            const state = workspace.getState();
-            outline.render(state.activeGraph, selection, {
-              canUndo: state.canUndo,
-              canRedo: state.canRedo,
-              canUndoEdges: state.canUndoEdges,
-              canRedoEdges: state.canRedoEdges,
-            });
-          }
-        })();
+        void createNodeAndSelect();
       },
-      onSaveNode: (nodeId, fields, confirmedTitles) =>
-        workspace.updateNode(nodeId, fields, confirmedTitles),
       onUndo: () => {
         void workspace.undoNodeChange();
       },
@@ -110,8 +165,55 @@ async function bootstrap(): Promise<void> {
         void workspace.redoEdgeChange();
       },
     },
+    { nodeInspector, edgeInspector },
   );
-  document.getElementById("outline-host")!.append(outline.element);
+  outlineHost.append(outline.element);
+
+  const canvas = createCanvasView({
+    onSelect: handleSelect,
+    onMoveNode: (nodeId, x, y) => {
+      void workspace.moveNode(nodeId, x, y);
+    },
+  });
+  canvasHost.append(canvas.element);
+  canvasToolbar.remove();
+  canvas.element.append(canvasToolbar);
+
+  function renderActiveView(state: WorkspaceState): void {
+    const canvasActive = activeView === "canvas";
+    outlineHost.hidden = canvasActive;
+    canvasHost.hidden = !canvasActive;
+    canvasToolbar.hidden = !canvasActive;
+    canvasToggleButton.setAttribute("aria-pressed", String(canvasActive));
+    outlineToggleButton.setAttribute("aria-pressed", String(!canvasActive));
+    canvasNewNodeButton.disabled = !state.activeGraph;
+    canvasUndoButton.disabled = !state.canUndo;
+    canvasRedoButton.disabled = !state.canRedo;
+    if (canvasActive) {
+      canvas.render(state.activeGraph, selection);
+    } else {
+      outline.render(state.activeGraph, selection, {
+        canUndo: state.canUndo,
+        canRedo: state.canRedo,
+        canUndoEdges: state.canUndoEdges,
+        canRedoEdges: state.canRedoEdges,
+      });
+    }
+    nodeInspector.sync(
+      state.activeGraph,
+      selection?.kind === "node" ? selection.id : null,
+    );
+    edgeInspector.sync(state.activeGraph, selection, {
+      canUndoEdges: state.canUndoEdges,
+      canRedoEdges: state.canRedoEdges,
+    });
+    // Edge create mode is anchored to a selected Node in Outline; on Canvas a
+    // Node selection should show only the Node inspector.
+    if (canvasActive && selection?.kind === "node") {
+      edgeInspector.element.hidden = true;
+    }
+    inspectorHost.hidden = nodeInspector.element.hidden && edgeInspector.element.hidden;
+  }
 
   const select = document.getElementById("project-select") as HTMLSelectElement;
   const newButton = document.getElementById("new-project") as HTMLButtonElement;
@@ -211,12 +313,7 @@ async function bootstrap(): Promise<void> {
     }
     renderAlerts(state);
     renderConfirmation(state);
-    outline.render(state.activeGraph, selection, {
-      canUndo: state.canUndo,
-      canRedo: state.canRedo,
-      canUndoEdges: state.canUndoEdges,
-      canRedoEdges: state.canRedoEdges,
-    });
+    renderActiveView(state);
   }
 
   select.addEventListener("change", () => {
@@ -241,6 +338,24 @@ async function bootstrap(): Promise<void> {
     } finally {
       importInput.value = "";
     }
+  });
+
+  canvasToggleButton.addEventListener("click", () => {
+    activeView = "canvas";
+    renderActiveView(workspace.getState());
+  });
+  outlineToggleButton.addEventListener("click", () => {
+    activeView = "outline";
+    renderActiveView(workspace.getState());
+  });
+  canvasNewNodeButton.addEventListener("click", () => {
+    void createNodeAndSelect();
+  });
+  canvasUndoButton.addEventListener("click", () => {
+    void workspace.undoNodeChange();
+  });
+  canvasRedoButton.addEventListener("click", () => {
+    void workspace.redoNodeChange();
   });
 
   workspace.subscribe(render);

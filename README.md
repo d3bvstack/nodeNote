@@ -109,7 +109,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 47,
+  "file_count": 48,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -134,6 +134,7 @@ governs visual details only.
       "src/canvas.ts",
       "src/contracts.test.ts",
       "src/contracts.ts",
+      "src/edge-inspector.ts",
       "src/edges.test.ts",
       "src/edges.ts",
       "src/inspector.test.ts",
@@ -245,6 +246,11 @@ governs visual details only.
       "path": "src/contracts.ts",
       "kind": "source",
       "purpose": "Shared ctr:graph@v2 types and contract constants."
+    },
+    {
+      "path": "src/edge-inspector.ts",
+      "kind": "source",
+      "purpose": "Shared Edge inspector UI for creating/editing/deleting Edges and managing custom Edge types, mounted as a side panel."
     },
     {
       "path": "src/edges.test.ts",

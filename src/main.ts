@@ -4,6 +4,7 @@
 
 import { createCanvasView } from "./canvas";
 import type { ProjectExportFile } from "./contracts";
+import { createEdgeInspector } from "./edge-inspector";
 import { createNodeInspector } from "./inspector";
 import { createOutlineView, type OutlineSelection } from "./outline";
 import { createWorkspace, type WorkspaceState } from "./workspace";
@@ -120,6 +121,24 @@ async function bootstrap(): Promise<void> {
     }
   }
 
+  const edgeInspector = createEdgeInspector({
+    onSelect: handleSelect,
+    onCreateEdge: (fields) => workspace.createEdge(fields),
+    onSaveEdge: (edgeId, fields) => workspace.updateEdge(edgeId, fields),
+    onDeleteEdge: (edgeId) => workspace.deleteEdge(edgeId),
+    onReverseEdge: (edgeId) => workspace.reverseEdge(edgeId),
+    onCreateEdgeType: (fields) => workspace.createEdgeType(fields),
+    onSaveEdgeType: (typeId, fields) => workspace.updateEdgeType(typeId, fields),
+    onDeleteEdgeType: (typeId) => workspace.deleteEdgeType(typeId),
+    onUndoEdge: () => {
+      void workspace.undoEdgeChange();
+    },
+    onRedoEdge: () => {
+      void workspace.redoEdgeChange();
+    },
+  });
+  inspectorHost.append(edgeInspector.element);
+
   const outline = createOutlineView(
     handleSelect,
     {
@@ -146,7 +165,7 @@ async function bootstrap(): Promise<void> {
         void workspace.redoEdgeChange();
       },
     },
-    { nodeInspector },
+    { nodeInspector, edgeInspector },
   );
   outlineHost.append(outline.element);
 
@@ -184,7 +203,16 @@ async function bootstrap(): Promise<void> {
       state.activeGraph,
       selection?.kind === "node" ? selection.id : null,
     );
-    inspectorHost.hidden = nodeInspector.element.hidden;
+    edgeInspector.sync(state.activeGraph, selection, {
+      canUndoEdges: state.canUndoEdges,
+      canRedoEdges: state.canRedoEdges,
+    });
+    // Edge create mode is anchored to a selected Node in Outline; on Canvas a
+    // Node selection should show only the Node inspector.
+    if (canvasActive && selection?.kind === "node") {
+      edgeInspector.element.hidden = true;
+    }
+    inspectorHost.hidden = nodeInspector.element.hidden && edgeInspector.element.hidden;
   }
 
   const select = document.getElementById("project-select") as HTMLSelectElement;

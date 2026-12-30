@@ -458,4 +458,35 @@ describe("main bootstrap", () => {
     expect(document.querySelector<HTMLElement>(".node-inspector")?.hidden).toBe(true);
     expect(buttonDisabled("canvas-new-node")).toBe(false);
   });
+
+  it("shows the edge inspector as a side panel when an edge is selected in Outline", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    document.querySelector<HTMLButtonElement>(".outline-new-node")!.click();
+    await flush();
+    document.querySelector<HTMLButtonElement>(".outline-new-node")!.click();
+    await flush();
+
+    // Select a node to access edge-create, then create an edge (selects it).
+    (document.querySelectorAll<HTMLElement>(".outline-row")[0] as HTMLElement).click();
+    await flush();
+    document.querySelector<HTMLButtonElement>(".outline-create-edge")!.click();
+    await flush();
+
+    const inspectorHost = document.getElementById("inspector-host") as HTMLElement;
+    const edgeInspector = document.querySelector<HTMLElement>(".edge-inspector")!;
+    const nodeInspector = document.querySelector<HTMLElement>(".node-inspector")!;
+
+    // Edge selected => edge inspector shown as side panel; node inspector hidden.
+    expect(edgeInspector.hidden).toBe(false);
+    expect(nodeInspector.hidden).toBe(true);
+    expect(inspectorHost.hidden).toBe(false);
+    expect(inspectorHost.contains(edgeInspector)).toBe(true);
+    expect(inspectorHost.querySelector("#edge-source")).not.toBeNull();
+  });
 });

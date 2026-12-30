@@ -52,6 +52,8 @@ function createRoot(): HTMLElement {
               <button id="canvas-new-node" class="btn btn-primary" type="button">New Node</button>
               <button id="canvas-undo" class="btn" type="button">Undo</button>
               <button id="canvas-redo" class="btn" type="button">Redo</button>
+              <button id="canvas-undo-edge" class="btn" type="button">Undo edge</button>
+              <button id="canvas-redo-edge" class="btn" type="button">Redo edge</button>
             </div>
           </div>
           <div id="inspector-host" hidden></div>
@@ -99,6 +101,12 @@ async function bootstrap(): Promise<void> {
   ) as HTMLButtonElement;
   const canvasRedoButton = document.getElementById(
     "canvas-redo",
+  ) as HTMLButtonElement;
+  const canvasUndoEdgeButton = document.getElementById(
+    "canvas-undo-edge",
+  ) as HTMLButtonElement;
+  const canvasRedoEdgeButton = document.getElementById(
+    "canvas-redo-edge",
   ) as HTMLButtonElement;
   const inspectorHost = document.getElementById("inspector-host")!;
 
@@ -174,6 +182,33 @@ async function bootstrap(): Promise<void> {
     onMoveNode: (nodeId, x, y) => {
       void workspace.moveNode(nodeId, x, y);
     },
+    onCreateEdge: async (fields) => {
+      const id = await workspace.createEdge(fields);
+      if (id) {
+        selection = { kind: "edge", id };
+        renderActiveView(workspace.getState());
+      }
+      return id;
+    },
+    onDeleteEdge: async (edgeId) => {
+      const ok = await workspace.deleteEdge(edgeId);
+      if (ok && selection?.kind === "edge" && selection.id === edgeId) {
+        selection = null;
+      }
+      return ok;
+    },
+    onUndoNode: () => {
+      void workspace.undoNodeChange();
+    },
+    onRedoNode: () => {
+      void workspace.redoNodeChange();
+    },
+    onUndoEdge: () => {
+      void workspace.undoEdgeChange();
+    },
+    onRedoEdge: () => {
+      void workspace.redoEdgeChange();
+    },
   });
   canvasHost.append(canvas.element);
   canvasToolbar.remove();
@@ -189,6 +224,8 @@ async function bootstrap(): Promise<void> {
     canvasNewNodeButton.disabled = !state.activeGraph;
     canvasUndoButton.disabled = !state.canUndo;
     canvasRedoButton.disabled = !state.canRedo;
+    canvasUndoEdgeButton.disabled = !state.canUndoEdges;
+    canvasRedoEdgeButton.disabled = !state.canRedoEdges;
     if (canvasActive) {
       canvas.render(state.activeGraph, selection);
     } else {
@@ -356,6 +393,12 @@ async function bootstrap(): Promise<void> {
   });
   canvasRedoButton.addEventListener("click", () => {
     void workspace.redoNodeChange();
+  });
+  canvasUndoEdgeButton.addEventListener("click", () => {
+    void workspace.undoEdgeChange();
+  });
+  canvasRedoEdgeButton.addEventListener("click", () => {
+    void workspace.redoEdgeChange();
   });
 
   workspace.subscribe(render);

@@ -58,6 +58,23 @@ function keyDownEvent(key: string): MouseEvent {
   return event;
 }
 
+function pointerEvent(
+  type: string,
+  init: { clientX: number; clientY: number; button?: number; pointerId?: number },
+): MouseEvent {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: init.button ?? 0,
+    clientX: init.clientX,
+    clientY: init.clientY,
+  });
+  if (init.pointerId !== undefined) {
+    Object.defineProperty(event, "pointerId", { value: init.pointerId });
+  }
+  return event;
+}
+
 function titleInputValue(): string {
   return (document.getElementById("node-title") as HTMLInputElement).value;
 }
@@ -488,5 +505,188 @@ describe("main bootstrap", () => {
     expect(inspectorHost.hidden).toBe(false);
     expect(inspectorHost.contains(edgeInspector)).toBe(true);
     expect(inspectorHost.querySelector("#edge-source")).not.toBeNull();
+  });
+
+  it("creates an edge on Canvas via connect handle and supports edge undo/redo toolbar buttons", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Edge World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    expect(buttonDisabled("canvas-undo-edge")).toBe(true);
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    const handles = document.querySelectorAll<HTMLElement>(".canvas-node-connect");
+    expect(handles).toHaveLength(2);
+    const targetCard = document.querySelectorAll<HTMLElement>(".canvas-node-card")[1];
+    const originalElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = vi.fn(() => targetCard);
+
+    handles[0].dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    document.querySelector<HTMLElement>(".canvas-viewport")!.dispatchEvent(
+      pointerEvent("pointermove", { clientX: 120, clientY: 120, pointerId: 1 }),
+    );
+    document.querySelector<HTMLElement>(".canvas-viewport")!.dispatchEvent(
+      pointerEvent("pointerup", { clientX: 120, clientY: 120, pointerId: 1 }),
+    );
+    await flush();
+
+    expect(statusText()).toContain("1 edges");
+    expect(buttonDisabled("canvas-undo-edge")).toBe(false);
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    document.getElementById("canvas-undo-edge")!.click();
+    await flush();
+    expect(statusText()).toContain("0 edges");
+    expect(buttonDisabled("canvas-undo-edge")).toBe(true);
+    expect(buttonDisabled("canvas-redo-edge")).toBe(false);
+
+    document.getElementById("canvas-redo-edge")!.click();
+    await flush();
+    expect(statusText()).toContain("1 edges");
+    expect(buttonDisabled("canvas-redo-edge")).toBe(true);
+
+    document.elementFromPoint = originalElementFromPoint;
+  });
+
+  it("selecting an edge on Canvas shows the edge inspector and hides the node inspector", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Edge Select World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    graph.edges = [
+      {
+        id: `${id}-e1`,
+        projectId: id,
+        sourceId: `${id}-n1`,
+        targetId: `${id}-n2`,
+        typeId: "causes",
+        directed: true,
+        properties: {},
+      },
+    ];
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+    expect(statusText()).toContain("1 edges");
+
+    const edgeHit = document.querySelector<SVGElement>(".canvas-edge-hit");
+    expect(edgeHit).not.toBeNull();
+    edgeHit!.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    await flush();
+
+    const edgeInspector = document.querySelector<HTMLElement>(".edge-inspector")!;
+    const nodeInspector = document.querySelector<HTMLElement>(".node-inspector")!;
+    expect(edgeInspector.hidden).toBe(false);
+    expect(nodeInspector.hidden).toBe(true);
+    expect(document.getElementById("inspector-host")?.hidden).toBe(false);
+  });
+
+  it("deletes a selected Canvas edge via keyboard and undo restores it", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    const id = selectValue();
+    const store = await import("./store");
+    const graph = makeFixtureGraph(id, "Edge Delete World");
+    graph.nodes.push({
+      id: `${id}-n2`,
+      projectId: id,
+      title: "Second Node",
+      presetType: "character",
+      properties: {},
+      tags: [],
+      status: "draft",
+      bodyMarkdown: "",
+      x: 300,
+      y: 40,
+    });
+    graph.edges = [
+      {
+        id: `${id}-e1`,
+        projectId: id,
+        sourceId: `${id}-n1`,
+        targetId: `${id}-n2`,
+        typeId: "causes",
+        directed: true,
+        properties: {},
+      },
+    ];
+    await store.saveProject(graph);
+
+    const select = document.getElementById("project-select") as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+    await flush();
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    const edgeHit = document.querySelector<SVGElement>(".canvas-edge-hit");
+    edgeHit!.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    await flush();
+
+    const viewport = document.querySelector<HTMLElement>(".canvas-viewport")!;
+    viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("0 edges");
+
+    document.getElementById("canvas-undo-edge")!.click();
+    await flush();
+    expect(statusText()).toContain("1 edges");
   });
 });

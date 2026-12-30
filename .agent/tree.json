@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-30T21:54:24.255Z",
+  "updated_at": "2026-12-30T22:58:17.393Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -1866,6 +1866,38 @@
         "src/nodes.ts#L1-L55",
         "git:working-tree",
         "https://github.com/d3bvstack/nodeNote/issues/56"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "sub-58.v1": {
+      "id": "sub-58.v1",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarially review workspace.ts refactor for #58: dedupe queued-edge stale/graph guard via runEdgeCommit helper. Verify behavior preserved, no scope creep, no contract drift.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "git:working-tree",
+        "src/workspace.ts",
+        "src/edges.ts",
+        "tests:src/workspace-edges.test.ts",
+        "issue:#58",
+        "issue:#55",
+        "chk:typecheck=pass",
+        "chk:lint=pass",
+        "chk:vitest-scoped=86/86-pass(workspace*.test.ts)",
+        "chk:vitest-full=419/419-pass",
+        "chk:fallow-audit=dup:15a80f79d750be92-gone;clone_groups=0;2-inherited-high-crap-only"
       ],
       "verify": "always",
       "receipt": null,

@@ -227,6 +227,24 @@ export function createWorkspace(): Workspace {
     return state.activeProjectId !== projectId || edgeHistoryGeneration !== generation;
   }
 
+  function runEdgeCommit<T>(
+    missingGraphMessage: string,
+    staleResult: T,
+    mutate: (graph: ProjectGraph) => Promise<T>,
+  ): Promise<T> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = edgeHistoryGeneration;
+    return enqueueCommit(async () => {
+      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return staleResult;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError(missingGraphMessage);
+        return staleResult;
+      }
+      return mutate(graph);
+    });
+  }
+
   function edgeError(err: unknown): string {
     return err instanceof Error ? err.message : "Edge change could not be saved.";
   }
@@ -738,15 +756,7 @@ export function createWorkspace(): Workspace {
   }
 
   async function createEdge(fields: EdgeCreateFields): Promise<string | null> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return null;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to create an Edge in.");
-        return null;
-      }
+    return runEdgeCommit<string | null>("No active project to create an Edge in.", null, async (graph) => {
       let edge;
       try {
         edge = createGraphEdge(graph, fields);
@@ -766,15 +776,7 @@ export function createWorkspace(): Workspace {
   }
 
   async function updateEdge(id: string, fields: EdgeEditFields): Promise<boolean> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to edit an Edge in.");
-        return false;
-      }
+    return runEdgeCommit<boolean>("No active project to edit an Edge in.", false, async (graph) => {
       const existing = graph.edges.find((edge) => edge.id === id);
       if (!existing) {
         setError("Edge not found.");
@@ -804,15 +806,7 @@ export function createWorkspace(): Workspace {
   }
 
   async function deleteEdge(id: string): Promise<boolean> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to delete an Edge from.");
-        return false;
-      }
+    return runEdgeCommit<boolean>("No active project to delete an Edge from.", false, async (graph) => {
       if (!graph.edges.some((edge) => edge.id === id)) {
         setError("Edge not found.");
         return false;
@@ -831,15 +825,7 @@ export function createWorkspace(): Workspace {
   }
 
   async function reverseEdge(id: string): Promise<boolean> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to reverse an Edge in.");
-        return false;
-      }
+    return runEdgeCommit<boolean>("No active project to reverse an Edge in.", false, async (graph) => {
       const existing = graph.edges.find((edge) => edge.id === id);
       if (!existing) {
         setError("Edge not found.");
@@ -863,15 +849,7 @@ export function createWorkspace(): Workspace {
   }
 
   async function createEdgeType(fields: EdgeTypeCreateFields): Promise<string | null> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return null;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to create an Edge type in.");
-        return null;
-      }
+    return runEdgeCommit<string | null>("No active project to create an Edge type in.", null, async (graph) => {
       let type;
       try {
         type = createEdgeTypeDef(graph, fields);
@@ -897,15 +875,7 @@ export function createWorkspace(): Workspace {
     typeId: string,
     fields: EdgeTypeEditFields,
   ): Promise<boolean> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to edit an Edge type in.");
-        return false;
-      }
+    return runEdgeCommit<boolean>("No active project to edit an Edge type in.", false, async (graph) => {
       const existing = graph.edgeTypes.find((type) => type.id === typeId);
       if (!existing) {
         setError("Edge type not found.");
@@ -938,15 +908,7 @@ export function createWorkspace(): Workspace {
   }
 
   async function deleteEdgeType(typeId: string): Promise<boolean> {
-    const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = edgeHistoryGeneration;
-    return enqueueCommit(async () => {
-      if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return false;
-      const graph = state.activeGraph;
-      if (!graph) {
-        setError("No active project to delete an Edge type from.");
-        return false;
-      }
+    return runEdgeCommit<boolean>("No active project to delete an Edge type from.", false, async (graph) => {
       let nextTypes;
       try {
         nextTypes = removeEdgeTypeDef(graph, typeId);

@@ -8,7 +8,7 @@ export const STATUS_LABELS: Record<GraphNode["status"], string> = {
 
 export const STATUS_VALUES: NodeStatus[] = ["canon", "draft", "conflict"];
 
-export const PRESET_CLASSES: Record<string, string> = {
+const PRESET_CLASSES: Record<string, string> = {
   character: "badge-preset-character",
   scene: "badge-preset-scene",
   location: "badge-preset-location",

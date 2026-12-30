@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-30T17:55:52.732Z",
+  "updated_at": "2026-12-30T21:54:24.255Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -1845,6 +1845,33 @@
       "verdict": null,
       "log_ref": null,
       "summary": ""
+    },
+    "ver-56.a": {
+      "id": "ver-56.a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarial review S1/#56: remove 7 unused exports/types (edges.ts,node-display.ts,nodes.ts) against issue #56 acceptance criteria; confirm no missed refs/behavior change.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**"
+      ],
+      "refs": [
+        "artifact:s1-56-checks",
+        "src/edges.ts#L70-L95",
+        "src/edges.ts#L255-L310",
+        "src/node-display.ts#L1-L30",
+        "src/nodes.ts#L1-L55",
+        "git:working-tree",
+        "https://github.com/d3bvstack/nodeNote/issues/56"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
     }
   }
 }

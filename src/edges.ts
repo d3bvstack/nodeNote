@@ -71,15 +71,15 @@ export interface EdgeHistory {
 export const MAX_EDGE_HISTORY_ENTRIES = 100;
 
 
-export function cloneEdges(edges: readonly GraphEdge[]): GraphEdge[] {
+function cloneEdges(edges: readonly GraphEdge[]): GraphEdge[] {
   return cloneJson([...edges]);
 }
 
-export function cloneEdgeTypes(types: readonly EdgeTypeDef[]): EdgeTypeDef[] {
+function cloneEdgeTypes(types: readonly EdgeTypeDef[]): EdgeTypeDef[] {
   return cloneJson([...types]);
 }
 
-export function cloneEdgeSlice(slice: EdgeSlice): EdgeSlice {
+function cloneEdgeSlice(slice: EdgeSlice): EdgeSlice {
   return { edges: cloneEdges(slice.edges), edgeTypes: cloneEdgeTypes(slice.edgeTypes) };
 }
 
@@ -257,7 +257,7 @@ export function reverseEdge(edge: GraphEdge): GraphEdge {
   return next;
 }
 
-export function slugifyEdgeTypeName(name: string): string {
+function slugifyEdgeTypeName(name: string): string {
   return name
     .normalize("NFC")
     .trim()

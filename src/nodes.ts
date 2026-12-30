@@ -1,4 +1,6 @@
 import type { GraphNode, JsonValue, NodeStatus } from "./contracts";
+import { cloneJson } from "./guards";
+import { canRedoHistory, canUndoHistory, createHistory, pushHistory, redoHistory, undoHistory } from "./history";
 
 export const NODE_PRESET_TYPES = [
   "character",
@@ -67,9 +69,6 @@ export interface NodeHistory {
   future: NodeHistoryEntry[];
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 export function cloneNodes(nodes: readonly GraphNode[]): GraphNode[] {
   return cloneJson([...nodes]);
@@ -182,38 +181,22 @@ export function applyNodeMove(node: GraphNode, x: number, y: number): GraphNode 
   return { ...node, properties: cloneJson(node.properties), tags: [...node.tags], x, y };
 }
 
-export function formatPropertyValue(value: JsonValue): string {
-  if (typeof value !== "string") return JSON.stringify(value);
-  try {
-    if (JSON.parse(value) !== value) return JSON.stringify(value);
-  } catch {
-    return value;
-  }
-  return value;
-}
-
-export function parsePropertyValue(text: string): JsonValue {
-  try {
-    return JSON.parse(text) as JsonValue;
-  } catch {
-    return text;
-  }
-}
+export { formatPropertyValue, parsePropertyValue } from "./properties";
 
 export function parseTagsInput(text: string): string[] {
   return normalizeTags(text.split(","));
 }
 
 export function createNodeHistory(): NodeHistory {
-  return { past: [], future: [] };
+  return createHistory<GraphNode[]>();
 }
 
 export function canUndoNodeHistory(history: NodeHistory): boolean {
-  return history.past.length > 0;
+  return canUndoHistory(history);
 }
 
 export function canRedoNodeHistory(history: NodeHistory): boolean {
-  return history.future.length > 0;
+  return canRedoHistory(history);
 }
 
 export function pushNodeHistory(
@@ -222,42 +205,21 @@ export function pushNodeHistory(
   before: readonly GraphNode[],
   after: readonly GraphNode[],
 ): NodeHistory {
-  const past = [
-    ...history.past,
-    { label, before: cloneNodes(before), after: cloneNodes(after) },
-  ];
-  if (past.length > MAX_NODE_HISTORY_ENTRIES) {
-    past.splice(0, past.length - MAX_NODE_HISTORY_ENTRIES);
-  }
-  return { past, future: [] };
+  return pushHistory(history, label, [...before], [...after], cloneNodes, MAX_NODE_HISTORY_ENTRIES);
 }
 
 export function undoNodeHistory(
   history: NodeHistory,
 ): { history: NodeHistory; nodes: GraphNode[]; label: string } | null {
-  const entry = history.past[history.past.length - 1];
-  if (!entry) return null;
-  return {
-    history: {
-      past: history.past.slice(0, -1),
-      future: [...history.future, entry],
-    },
-    nodes: cloneNodes(entry.before),
-    label: entry.label,
-  };
+  const result = undoHistory(history, cloneNodes);
+  if (!result) return null;
+  return { history: result.history, nodes: result.value, label: result.label };
 }
 
 export function redoNodeHistory(
   history: NodeHistory,
 ): { history: NodeHistory; nodes: GraphNode[]; label: string } | null {
-  const entry = history.future[history.future.length - 1];
-  if (!entry) return null;
-  return {
-    history: {
-      past: [...history.past, entry],
-      future: history.future.slice(0, -1),
-    },
-    nodes: cloneNodes(entry.after),
-    label: entry.label,
-  };
+  const result = redoHistory(history, cloneNodes);
+  if (!result) return null;
+  return { history: result.history, nodes: result.value, label: result.label };
 }

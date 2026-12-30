@@ -5,6 +5,8 @@ import type {
   JsonValue,
   ProjectGraph,
 } from "./contracts";
+import { cloneJson } from "./guards";
+import { canRedoHistory, canUndoHistory, createHistory, pushHistory, redoHistory, undoHistory } from "./history";
 
 // Minimal graph context Edge operations validate against. A full
 // ProjectGraph satisfies it; tests can pass a slice-shaped fixture.
@@ -68,9 +70,6 @@ export interface EdgeHistory {
 
 export const MAX_EDGE_HISTORY_ENTRIES = 100;
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
 
 export function cloneEdges(edges: readonly GraphEdge[]): GraphEdge[] {
   return cloneJson([...edges]);
@@ -361,15 +360,15 @@ export function deleteEdgeType(
 }
 
 export function createEdgeHistory(): EdgeHistory {
-  return { past: [], future: [] };
+  return createHistory<EdgeSlice>();
 }
 
 export function canUndoEdgeHistory(history: EdgeHistory): boolean {
-  return history.past.length > 0;
+  return canUndoHistory(history);
 }
 
 export function canRedoEdgeHistory(history: EdgeHistory): boolean {
-  return history.future.length > 0;
+  return canRedoHistory(history);
 }
 
 export function pushEdgeHistory(
@@ -378,42 +377,21 @@ export function pushEdgeHistory(
   before: EdgeSlice,
   after: EdgeSlice,
 ): EdgeHistory {
-  const past = [
-    ...history.past,
-    { label, before: cloneEdgeSlice(before), after: cloneEdgeSlice(after) },
-  ];
-  if (past.length > MAX_EDGE_HISTORY_ENTRIES) {
-    past.splice(0, past.length - MAX_EDGE_HISTORY_ENTRIES);
-  }
-  return { past, future: [] };
+  return pushHistory(history, label, before, after, cloneEdgeSlice, MAX_EDGE_HISTORY_ENTRIES);
 }
 
 export function undoEdgeHistory(
   history: EdgeHistory,
 ): { history: EdgeHistory; slice: EdgeSlice; label: string } | null {
-  const entry = history.past[history.past.length - 1];
-  if (!entry) return null;
-  return {
-    history: {
-      past: history.past.slice(0, -1),
-      future: [...history.future, entry],
-    },
-    slice: cloneEdgeSlice(entry.before),
-    label: entry.label,
-  };
+  const result = undoHistory(history, cloneEdgeSlice);
+  if (!result) return null;
+  return { history: result.history, slice: result.value, label: result.label };
 }
 
 export function redoEdgeHistory(
   history: EdgeHistory,
 ): { history: EdgeHistory; slice: EdgeSlice; label: string } | null {
-  const entry = history.future[history.future.length - 1];
-  if (!entry) return null;
-  return {
-    history: {
-      past: [...history.past, entry],
-      future: history.future.slice(0, -1),
-    },
-    slice: cloneEdgeSlice(entry.after),
-    label: entry.label,
-  };
+  const result = redoHistory(history, cloneEdgeSlice);
+  if (!result) return null;
+  return { history: result.history, slice: result.value, label: result.label };
 }

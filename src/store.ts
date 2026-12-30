@@ -16,15 +16,13 @@ import type {
 } from "./contracts";
 import { SEEDED_EDGE_TYPES } from "./contracts";
 import { openDB } from "idb";
+import { isRecord } from "./guards";
 
 const DB_NAME = "node-graph-v1";
 const STORE_NAME = "projects";
 const DB_VERSION = 2;
 const EXPORT_FORMAT = "node-graph/project";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function isString(value: unknown): value is string {
   return typeof value === "string";

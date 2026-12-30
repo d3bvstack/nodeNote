@@ -1,13 +1,14 @@
 import type { GraphNode, NodeStatus, ProjectGraph } from "./contracts";
 import {
-  formatPropertyValue,
   NODE_PRESET_TYPES,
   PRESET_SEED_PROPERTIES,
-  parsePropertyValue,
   parseTagsInput,
   type NodeEditFields,
 } from "./nodes";
+import { formatPropertyValue, parsePropertyValue } from "./properties";
 import { extractWikiLinkTitles } from "./wiki-links";
+import { createEl } from "./dom";
+import { STATUS_LABELS, STATUS_VALUES } from "./node-display";
 
 export interface NodeInspectorHandlers {
   onSaveNode?: (
@@ -22,24 +23,7 @@ export interface NodeInspector {
   sync(graph: ProjectGraph | null, nodeId: string | null): void;
 }
 
-const STATUS_LABELS: Record<GraphNode["status"], string> = {
-  canon: "Canon",
-  draft: "Draft",
-  conflict: "Conflict",
-};
 
-const STATUS_VALUES: NodeStatus[] = ["canon", "draft", "conflict"];
-
-function createEl<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspector {
   let inspectorNodeId: string | null = null;

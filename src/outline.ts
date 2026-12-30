@@ -1,4 +1,4 @@
-import type { GraphNode, ProjectGraph } from "./contracts";
+import type { ProjectGraph } from "./contracts";
 import type {
   EdgeCreateFields,
   EdgeEditFields,
@@ -8,6 +8,8 @@ import type {
 import { createEdgeInspector, type EdgeInspector } from "./edge-inspector";
 import { createNodeInspector, type NodeInspector } from "./inspector";
 import type { NodeEditFields } from "./nodes";
+import { createEl } from "./dom";
+import { STATUS_LABELS, presetBadgeClass } from "./node-display";
 
 export interface OutlineSelection {
   kind: "node" | "edge";
@@ -57,31 +59,7 @@ export interface OutlineView {
   ): void;
 }
 
-const STATUS_LABELS: Record<GraphNode["status"], string> = {
-  canon: "Canon",
-  draft: "Draft",
-  conflict: "Conflict",
-};
 
-const PRESET_CLASSES: Record<string, string> = {
-  character: "badge-preset-character",
-  scene: "badge-preset-scene",
-  location: "badge-preset-location",
-  event: "badge-preset-event",
-  lore: "badge-preset-lore",
-  note: "badge-preset-note",
-};
-
-function createEl<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function badge(text: string, className: string): HTMLElement {
   return createEl("span", `badge ${className}`, text);
@@ -203,9 +181,7 @@ export function createOutlineView(
         list.setAttribute("aria-label", "Nodes");
         for (const node of nodes) {
           const preset = node.presetType ?? "No preset";
-          const presetClass = Object.hasOwn(PRESET_CLASSES, preset)
-            ? PRESET_CLASSES[preset]
-            : "badge-preset-custom";
+          const presetClass = presetBadgeClass(preset);
           const meta = [
             badge(preset, presetClass),
             badge(STATUS_LABELS[node.status], `badge-status-${node.status}`),

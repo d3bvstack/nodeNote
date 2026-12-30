@@ -10,7 +10,8 @@ import type {
   EdgeTypeCreateFields,
   EdgeTypeEditFields,
 } from "./edges";
-import { formatPropertyValue, parsePropertyValue } from "./nodes";
+import { formatPropertyValue, parsePropertyValue } from "./properties";
+import { createEl } from "./dom";
 
 export interface EdgeInspectorSelection {
   kind: "node" | "edge";
@@ -51,16 +52,6 @@ export interface EdgeInspector {
   ): void;
 }
 
-function createEl<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function field(
   labelText: string,

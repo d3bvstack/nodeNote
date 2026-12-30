@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  "ignoreDependencies": ["@opencode/plugin"],
   "rules": {
     "unused-file": "error",
     "unused-export": "error",

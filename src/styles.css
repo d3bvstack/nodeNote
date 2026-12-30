@@ -1099,3 +1099,20 @@ textarea.node-input {
     transition: none;
   }
 }
+
+.canvas-edge-handle {
+  fill: var(--color-surface-card);
+  stroke: var(--color-border-active);
+  stroke-width: 1.5;
+  pointer-events: all;
+  cursor: grab;
+}
+.canvas-edge-handle-bend {
+  fill: var(--color-primary-soft, #e8f0ff);
+}
+.canvas-edge-handle:active {
+  cursor: grabbing;
+}
+.btn[aria-pressed="true"] {
+  border-color: var(--color-border-active);
+}

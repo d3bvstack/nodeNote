@@ -1,5 +1,5 @@
-import type { GraphEdge, GraphNode, ProjectGraph } from "./contracts";
-import type { EdgeCreateFields } from "./edges";
+import type { EdgeAnchor, EdgeSide, GraphEdge, GraphNode, ProjectGraph } from "./contracts";
+import type { EdgeCreateFields, EdgeEditFields } from "./edges";
 import type { OutlineSelection } from "./outline";
 
 export const CANVAS_MIN_ZOOM = 0.1;
@@ -23,6 +23,7 @@ export interface CanvasHandlers {
   onSelect?: (selection: OutlineSelection) => void;
   onMoveNode?: (nodeId: string, x: number, y: number) => void;
   onCreateEdge?: (fields: EdgeCreateFields) => Promise<string | null> | string | null | void;
+  onUpdateEdge?: (edgeId: string, fields: EdgeEditFields) => Promise<boolean> | boolean | void;
   onDeleteEdge?: (edgeId: string) => Promise<boolean> | boolean | void;
   onUndoNode?: () => void;
   onRedoNode?: () => void;
@@ -33,6 +34,8 @@ export interface CanvasHandlers {
 export interface CanvasView {
   element: HTMLElement; // <section class="canvas-view" role="region" aria-label="Narrative graph canvas">
   render(graph: ProjectGraph | null, selection: OutlineSelection | null): void;
+  setEdgeToolActive(active: boolean): void;
+  isEdgeToolActive(): boolean;
 }
 
 const STATUS_LABELS: Record<GraphNode["status"], string> = {
@@ -112,6 +115,12 @@ interface ConnectDrag {
   moved: boolean;
 }
 
+interface HandleDrag {
+  edgeId: string;
+  kind: "source" | "target" | "bend";
+  pointerId: number | null;
+}
+
 interface CardBox {
   x: number;
   y: number;
@@ -187,7 +196,7 @@ function loopPath(box: CardBox, offset: number): string {
   return `M ${x} ${y - g / 2} C ${x + s} ${y - g - s / 2} ${x + s} ${y + g + s / 2} ${x} ${y + g / 2}`;
 }
 
-function labelPoint(
+function quadControlPoint(
   start: { x: number; y: number },
   end: { x: number; y: number },
   offset: number,
@@ -198,9 +207,99 @@ function labelPoint(
   const nx = -dy / len;
   const ny = dx / len;
   return {
-    x: (start.x + end.x) / 2 + nx * offset * 0.55,
-    y: (start.y + end.y) / 2 + ny * offset * 0.55,
+    x: (start.x + end.x) / 2 + nx * offset,
+    y: (start.y + end.y) / 2 + ny * offset,
   };
+}
+
+function labelPoint(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  offset: number,
+): { x: number; y: number } {
+  const c = quadControlPoint(start, end, offset);
+  // quadratic bezier point at t=0.5 is (s + 2c + e)/4
+  return {
+    x: (start.x + 2 * c.x + end.x) / 4,
+    y: (start.y + 2 * c.y + end.y) / 4,
+  };
+}
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+function pointOnSide(box: CardBox, anchor: EdgeAnchor): { x: number; y: number } {
+  const t = clamp01(anchor.t);
+  switch (anchor.side) {
+    case "top":
+      return { x: box.x + box.width * t, y: box.y };
+    case "right":
+      return { x: box.x + box.width, y: box.y + box.height * t };
+    case "bottom":
+      return { x: box.x + box.width * t, y: box.y + box.height };
+    case "left":
+      return { x: box.x, y: box.y + box.height * t };
+  }
+}
+
+function nearestAnchor(box: CardBox, point: { x: number; y: number }): EdgeAnchor {
+  const px = point.x;
+  const py = point.y;
+  const left = box.x;
+  const right = box.x + box.width;
+  const top = box.y;
+  const bottom = box.y + box.height;
+  const candidates: { side: EdgeSide; t: number; dist: number }[] = [
+    { side: "top", t: (px - left) / (box.width || 1), dist: Math.abs(py - top) },
+    { side: "bottom", t: (px - left) / (box.width || 1), dist: Math.abs(py - bottom) },
+    { side: "left", t: (py - top) / (box.height || 1), dist: Math.abs(px - left) },
+    { side: "right", t: (py - top) / (box.height || 1), dist: Math.abs(px - right) },
+  ];
+  let best = candidates[0]!;
+  for (const c of candidates) {
+    if (c.dist < best.dist) best = c;
+  }
+  // Clamp t to keep anchor on the visible border segment.
+  return { side: best.side, t: clamp01(best.t) };
+}
+
+function resolveAnchorPoint(
+  box: CardBox,
+  anchor: EdgeAnchor | undefined,
+  toward: { x: number; y: number },
+): { x: number; y: number } {
+  if (anchor) return pointOnSide(box, anchor);
+  return intersectRect(box, toward);
+}
+
+function bendFromPoint(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  point: { x: number; y: number },
+): number {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const mx = (start.x + end.x) / 2;
+  const my = (start.y + end.y) / 2;
+  // control point C = midpoint + n*offset; bezier(0.5) B = (s + 2C + e)/4 = midpoint + n*offset/2
+  // => offset = 2 * dot(B - midpoint, n)
+  return 2 * ((point.x - mx) * nx + (point.y - my) * ny);
+}
+
+function loopBendFromPoint(box: CardBox, point: { x: number; y: number }): number {
+  // loopPath uses s = LOOP_SIZE + abs(offset), g = LOOP_GAP + max(0, offset)
+  // Handle is placed roughly at the loop apex; use x distance from right edge as main signal.
+  const baseX = box.x + box.width + LOOP_SIZE;
+  const baseY = box.y + box.height / 2;
+  const dx = point.x - baseX;
+  const dy = point.y - baseY;
+  // prefer horizontal pull; include vertical as a small signed tweak
+  return dx + dy * 0.2;
 }
 
 export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
@@ -246,6 +345,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
   viewport.append(background, world);
   element.append(viewport, zoomLabel, connectStatus);
+  viewport.dataset.edgeTool = "false";
 
   let pan = { x: 0, y: 0 };
   let zoom = 1;
@@ -259,6 +359,11 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   let connectTargetId: string | null = null;
   let connectDrag: ConnectDrag | null = null;
   let connectClickArmed = false;
+  let edgeToolActive = false;
+  let edgeToolSourceId: string | null = null;
+  let edgeToolSourceAnchor: EdgeAnchor | null = null;
+  let handleDrag: HandleDrag | null = null;
+  let spaceHeld = false;
 
   function applyViewTransform(): void {
     world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
@@ -315,16 +420,10 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
   function releasePointer(pointerId: number | null): void {
     if (pointerId === null) return;
-    const vp = viewport as HTMLElement & {
-      releasePointerCapture?: (pointerId: number) => void;
-      hasPointerCapture?: (pointerId: number) => boolean;
-    };
-    if (typeof vp.releasePointerCapture !== "function") return;
+    const vp = viewport as HTMLElement & { releasePointerCapture?: (pointerId: number) => void; hasPointerCapture?: (pointerId: number) => boolean };
     try {
-      if (typeof vp.hasPointerCapture === "function" && !vp.hasPointerCapture(pointerId)) {
-        return;
-      }
-      vp.releasePointerCapture(pointerId);
+      if (vp.hasPointerCapture?.(pointerId) === false) return;
+      vp.releasePointerCapture?.(pointerId);
     } catch {
       // ignore
     }
@@ -398,21 +497,37 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   }
 
   function updateConnectStatus(): void {
-    if (!connectSourceId) {
-      setConnectStatus("");
-      return;
-    }
+    if (!connectSourceId) return;
     const source = nodeTitle(connectSourceId);
     const target = connectTargetId ? nodeTitle(connectTargetId) : null;
-    if (target) {
+    setConnectStatus(
+      target
+        ? `Connecting from ${source} to ${target}. Enter to connect, Escape to cancel.`
+        : `Connecting from ${source}. Click a target node or press Escape to cancel.`,
+    );
+  }
+
+  function edgeToolIdleStatus(): string {
+    return "Edge tool active. Click a node border to set source, then click another node border to connect.";
+  }
+
+  function syncEdgeToolStatus(): void {
+    if (!edgeToolActive) return;
+    if (edgeToolSourceId) {
       setConnectStatus(
-        `Connecting from ${source} to ${target}. Enter to connect, Escape to cancel.`,
+        `Edge tool: source ${nodeTitle(edgeToolSourceId)} selected. Click a node border to connect.`,
       );
     } else {
-      setConnectStatus(
-        `Connecting from ${source}. Choose target, Enter to connect, Escape to cancel.`,
-      );
+      setConnectStatus(edgeToolIdleStatus());
     }
+  }
+
+  function clearEdgeToolSource(): void {
+    edgeToolSourceId = null;
+    edgeToolSourceAnchor = null;
+    setConnectTarget(null);
+    removeConnectPreview();
+    if (edgeToolActive) syncEdgeToolStatus();
   }
 
   function cancelConnect(): void {
@@ -421,7 +536,8 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     connectDrag = null;
     setConnectTarget(null);
     removeConnectPreview();
-    setConnectStatus("");
+    if (edgeToolActive) syncEdgeToolStatus();
+    else setConnectStatus("");
   }
 
   function armConnectClick(sourceId: string): void {
@@ -450,21 +566,17 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   }
 
   function removeConnectPreview(): void {
-    const existing = world.querySelector(".canvas-connect-preview");
-    if (existing) existing.remove();
+    world.querySelector(".canvas-connect-preview")?.remove();
   }
 
   function updateConnectPreview(clientX: number, clientY: number): void {
-    if (!connectSourceId) {
-      removeConnectPreview();
-      return;
-    }
-    const sourceNode = lastGraph?.nodes.find((n) => n.id === connectSourceId);
+    const sourceId = connectSourceId ?? "";
+    const sourceNode = lastGraph?.nodes.find((n) => n.id === sourceId) ?? null;
     if (!sourceNode) {
       removeConnectPreview();
       return;
     }
-    const sourceBox = resolveCardBox(sourceNode, findCard(connectSourceId));
+    const sourceBox = resolveCardBox(sourceNode, findCard(sourceId));
     const targetPoint = worldPoint(clientX, clientY);
     const start = intersectRect(sourceBox, targetPoint);
     const d = `M ${start.x} ${start.y} L ${targetPoint.x} ${targetPoint.y}`;
@@ -605,7 +717,8 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
       const sourceBox = resolveCardBox(sourceNode, findCard(edge.sourceId));
       const targetBox = resolveCardBox(targetNode, findCard(edge.targetId));
-      const offset = offsetsByEdge.get(edge.id) ?? 0;
+      const autoOffset = offsetsByEdge.get(edge.id) ?? 0;
+      const offset = edge.bend ?? autoOffset;
       const typeName = edgeTypeName(edge.typeId);
       const color = edgeColor(edge.typeId);
       const selected = selection?.kind === "edge" && selection.id === edge.id;
@@ -627,18 +740,22 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
       let d: string;
       let label: { x: number; y: number };
+      let startPoint: { x: number; y: number };
+      let endPoint: { x: number; y: number };
       if (edge.sourceId === edge.targetId) {
         d = loopPath(sourceBox, offset);
         const x = sourceBox.x + sourceBox.width + LOOP_SIZE + Math.abs(offset);
         const y = sourceBox.y + sourceBox.height / 2 + offset * 0.2;
         label = { x, y };
+        startPoint = { x: sourceBox.x + sourceBox.width, y: sourceBox.y + sourceBox.height / 2 };
+        endPoint = startPoint;
       } else {
         const sc = cardCenter(sourceBox);
         const tc = cardCenter(targetBox);
-        const start = intersectRect(sourceBox, tc);
-        const end = intersectRect(targetBox, sc);
-        d = quadPath(start, end, offset);
-        label = labelPoint(start, end, offset);
+        startPoint = resolveAnchorPoint(sourceBox, edge.sourceAnchor, edge.targetAnchor ? pointOnSide(targetBox, edge.targetAnchor) : tc);
+        endPoint = resolveAnchorPoint(targetBox, edge.targetAnchor, edge.sourceAnchor ? pointOnSide(sourceBox, edge.sourceAnchor) : sc);
+        d = quadPath(startPoint, endPoint, offset);
+        label = labelPoint(startPoint, endPoint, offset);
       }
 
       const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -657,6 +774,36 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         line.setAttribute("marker-end", `url(#${markerIdFor(edge.typeId)})`);
       }
       g.append(hit, line, edgeLabelGroup(typeName, label.x, label.y));
+
+      if (selected) {
+        const makeHandle = (kind: "source" | "target" | "bend", cx: number, cy: number): SVGCircleElement => {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("class", `canvas-edge-handle canvas-edge-handle-${kind}`);
+          c.dataset.edgeId = edge.id;
+          c.dataset.handleKind = kind;
+          c.setAttribute("cx", String(cx));
+          c.setAttribute("cy", String(cy));
+          c.setAttribute("r", "5");
+          return c;
+        };
+
+        // Bend handle
+        if (edge.sourceId === edge.targetId) {
+          const s = LOOP_SIZE + Math.abs(offset);
+          const ggap = LOOP_GAP + Math.max(0, offset);
+          const bx = sourceBox.x + sourceBox.width + s * 0.85;
+          const by = sourceBox.y + sourceBox.height / 2 - ggap * 0.1;
+          g.append(makeHandle("bend", bx, by));
+        } else {
+          const cpt = quadControlPoint(startPoint, endPoint, offset);
+          const bx = (startPoint.x + 2 * cpt.x + endPoint.x) / 4;
+          const by = (startPoint.y + 2 * cpt.y + endPoint.y) / 4;
+          g.append(makeHandle("bend", bx, by));
+          g.append(makeHandle("source", startPoint.x, startPoint.y));
+          g.append(makeHandle("target", endPoint.x, endPoint.y));
+        }
+      }
+
       layer.append(g);
     }
     return layer;
@@ -712,14 +859,131 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   }
 
   function moveFocusToEdge(edgeId: string): void {
-    const group = findEdgeGroup(edgeId);
-    group?.focus();
+    findEdgeGroup(edgeId)?.focus();
+  }
+
+  function updateEdgeToolPreview(clientX: number, clientY: number): void {
+    const sourceId = edgeToolActive && edgeToolSourceId ? edgeToolSourceId : "";
+    const sourceNode = sourceId ? (lastGraph?.nodes.find((n) => n.id === sourceId) ?? null) : null;
+    if (!sourceNode) {
+      if (!connectSourceId) removeConnectPreview();
+      return;
+    }
+    const sourceBox = resolveCardBox(sourceNode, findCard(sourceId));
+    const targetPoint = worldPoint(clientX, clientY);
+    const start = edgeToolSourceAnchor
+      ? pointOnSide(sourceBox, edgeToolSourceAnchor)
+      : intersectRect(sourceBox, targetPoint);
+    const d = `M ${start.x} ${start.y} L ${targetPoint.x} ${targetPoint.y}`;
+    let preview = world.querySelector<SVGPathElement>(".canvas-connect-preview");
+    if (!preview) {
+      const svg = ensureEdgeLayer();
+      preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      preview.setAttribute("class", "canvas-connect-preview");
+      preview.setAttribute("fill", "none");
+      svg.append(preview);
+    }
+    preview.setAttribute("d", d);
   }
 
   viewport.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     const target = event.target;
     const { x, y } = clientPosition(event);
+
+    // Space-pan takes precedence.
+    if (spaceHeld) {
+      event.preventDefault();
+      capturePointer(event);
+      panDrag = { startClientX: x, startClientY: y, startPanX: pan.x, startPanY: pan.y };
+      nodeDrag = null;
+      connectDrag = null;
+      handleDrag = null;
+      return;
+    }
+
+    // Edge handle drag (bend / anchor).
+    const handleEl =
+      target instanceof Element
+        ? target.closest<SVGCircleElement>(".canvas-edge-handle")
+        : null;
+    if (handleEl?.dataset.edgeId && handleEl.dataset.handleKind) {
+      const kind = handleEl.dataset.handleKind as "source" | "target" | "bend";
+      event.preventDefault();
+      event.stopPropagation();
+      capturePointer(event);
+      handleDrag = {
+        edgeId: handleEl.dataset.edgeId,
+        kind,
+        pointerId: typeof event.pointerId === "number" ? event.pointerId : null,
+      };
+      nodeDrag = null;
+      panDrag = null;
+      connectDrag = null;
+      if (connectSourceId) cancelConnect();
+      return;
+    }
+
+    // Global edge tool.
+    if (edgeToolActive) {
+      event.preventDefault();
+      const hit =
+        typeof document.elementFromPoint === "function"
+          ? document.elementFromPoint(x, y)
+          : target;
+      const card = cardFromTarget(hit) ?? cardFromTarget(target);
+      if (!card?.dataset.nodeId) {
+        return;
+      }
+      const nodeId = card.dataset.nodeId;
+      const node = lastGraph?.nodes.find((n) => n.id === nodeId);
+      if (!node) return;
+      const box = resolveCardBox(node, findCard(nodeId) ?? card);
+      const anchor = nearestAnchor(box, worldPoint(x, y));
+      if (!edgeToolSourceId) {
+        edgeToolSourceId = nodeId;
+        edgeToolSourceAnchor = anchor;
+        setConnectTarget(null);
+        syncEdgeToolStatus();
+        updateEdgeToolPreview(x, y);
+        return;
+      }
+      if (nodeId === edgeToolSourceId) {
+        edgeToolSourceId = nodeId;
+        edgeToolSourceAnchor = anchor;
+        setConnectTarget(null);
+        removeConnectPreview();
+        syncEdgeToolStatus();
+        updateEdgeToolPreview(x, y);
+        return;
+      }
+      const sourceId = edgeToolSourceId;
+      const sourceAnchor = edgeToolSourceAnchor ?? undefined;
+      const targetAnchor = anchor;
+      clearEdgeToolSource();
+      const defaultTypeId = lastGraph?.edgeTypes[0]?.id;
+      if (!defaultTypeId) return;
+      void (async () => {
+        try {
+          const result = handlers?.onCreateEdge?.({
+            sourceId,
+            targetId: nodeId,
+            typeId: defaultTypeId,
+            sourceAnchor,
+            targetAnchor,
+          });
+          const createdId = await Promise.resolve(result);
+          if (typeof createdId === "string" && createdId) {
+            lastMutationDomain = "edge";
+            handlers?.onSelect?.({ kind: "edge", id: createdId });
+            queueMicrotask(() => moveFocusToEdge(createdId));
+          }
+        } catch {
+          // ignore
+        }
+      })();
+      return;
+    }
 
     const handle = connectHandleFromTarget(target);
     if (handle) {
@@ -792,8 +1056,138 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     nodeDrag = null;
   });
 
+  function edgeById(edgeId: string): GraphEdge | null {
+    return lastGraph?.edges.find((e) => e.id === edgeId) ?? null;
+  }
+
+  function previewHandleDrag(edgeId: string, kind: "source" | "target" | "bend", clientX: number, clientY: number): void {
+    const edge = edgeById(edgeId);
+    if (!edge || !lastGraph) return;
+    const sourceNode = lastGraph.nodes.find((n) => n.id === edge.sourceId);
+    const targetNode = lastGraph.nodes.find((n) => n.id === edge.targetId);
+    if (!sourceNode || !targetNode) return;
+    const sourceBox = resolveCardBox(sourceNode, findCard(edge.sourceId));
+    const targetBox = resolveCardBox(targetNode, findCard(edge.targetId));
+    const wp = worldPoint(clientX, clientY);
+
+    let sourceAnchor = edge.sourceAnchor ? { ...edge.sourceAnchor } : undefined;
+    let targetAnchor = edge.targetAnchor ? { ...edge.targetAnchor } : undefined;
+    let bend = edge.bend;
+
+    if (kind === "source") {
+      sourceAnchor = nearestAnchor(sourceBox, wp);
+    } else if (kind === "target") {
+      targetAnchor = nearestAnchor(targetBox, wp);
+    }
+
+    const sourcePoint = resolveAnchorPoint(
+      sourceBox,
+      sourceAnchor,
+      targetAnchor ? pointOnSide(targetBox, targetAnchor) : cardCenter(targetBox),
+    );
+    const targetPoint = resolveAnchorPoint(
+      targetBox,
+      targetAnchor,
+      sourceAnchor ? pointOnSide(sourceBox, sourceAnchor) : cardCenter(sourceBox),
+    );
+
+    if (kind === "bend") {
+      if (edge.sourceId === edge.targetId) {
+        bend = loopBendFromPoint(sourceBox, wp);
+      } else {
+        bend = bendFromPoint(sourcePoint, targetPoint, wp);
+      }
+    }
+
+    const group = findEdgeGroup(edgeId);
+    if (!group) return;
+    const line = group.querySelector<SVGPathElement>(".canvas-edge-line");
+    const hit = group.querySelector<SVGPathElement>(".canvas-edge-hit");
+    if (!line || !hit) return;
+
+    let d: string;
+    let label: { x: number; y: number };
+    if (edge.sourceId === edge.targetId) {
+      const offset = bend ?? 0;
+      d = loopPath(sourceBox, offset);
+      label = {
+        x: sourceBox.x + sourceBox.width + LOOP_SIZE + Math.abs(offset),
+        y: sourceBox.y + sourceBox.height / 2 + offset * 0.2,
+      };
+    } else {
+      const offset = bend ?? 0;
+      d = quadPath(sourcePoint, targetPoint, offset);
+      label = labelPoint(sourcePoint, targetPoint, offset);
+    }
+    line.setAttribute("d", d);
+    hit.setAttribute("d", d);
+
+    const labelNode = group.querySelector<SVGGElement>(".canvas-edge-label");
+    if (labelNode) {
+      const rect = labelNode.querySelector("rect");
+      const text = labelNode.querySelector("text");
+      if (text) {
+        text.setAttribute("x", String(label.x));
+        text.setAttribute("y", String(label.y));
+      }
+      if (rect && text) {
+        const labelText = text.textContent ?? "";
+        const padX = 6;
+        const padY = 3;
+        const width = Math.max(24, labelText.length * 6.2 + padX * 2);
+        const height = 18 + padY;
+        rect.setAttribute("x", String(label.x - width / 2));
+        rect.setAttribute("y", String(label.y - height / 2));
+      }
+    }
+
+    positionHandleCircles(group, edge, sourceBox, targetBox, sourcePoint, targetPoint, bend ?? 0);
+  }
+
+  function positionHandleCircles(
+    group: SVGGElement,
+    edge: GraphEdge,
+    sourceBox: CardBox,
+    targetBox: CardBox,
+    sourcePoint: { x: number; y: number },
+    targetPoint: { x: number; y: number },
+    bend: number,
+  ): void {
+    const sourceHandle = group.querySelector<SVGCircleElement>('.canvas-edge-handle[data-handle-kind="source"]');
+    const targetHandle = group.querySelector<SVGCircleElement>('.canvas-edge-handle[data-handle-kind="target"]');
+    const bendHandle = group.querySelector<SVGCircleElement>('.canvas-edge-handle[data-handle-kind="bend"]');
+    if (sourceHandle) {
+      sourceHandle.setAttribute("cx", String(sourcePoint.x));
+      sourceHandle.setAttribute("cy", String(sourcePoint.y));
+    }
+    if (targetHandle) {
+      targetHandle.setAttribute("cx", String(targetPoint.x));
+      targetHandle.setAttribute("cy", String(targetPoint.y));
+    }
+    if (bendHandle) {
+      if (edge.sourceId === edge.targetId) {
+        const s = LOOP_SIZE + Math.abs(bend);
+        const g = LOOP_GAP + Math.max(0, bend);
+        bendHandle.setAttribute("cx", String(sourceBox.x + sourceBox.width + s * 0.85));
+        bendHandle.setAttribute("cy", String(sourceBox.y + sourceBox.height / 2 - g * 0.1));
+      } else {
+        const c = quadControlPoint(sourcePoint, targetPoint, bend);
+        // place handle at bezier midpoint (visual point on curve)
+        const bx = (sourcePoint.x + 2 * c.x + targetPoint.x) / 4;
+        const by = (sourcePoint.y + 2 * c.y + targetPoint.y) / 4;
+        bendHandle.setAttribute("cx", String(bx));
+        bendHandle.setAttribute("cy", String(by));
+      }
+    }
+  }
+
   viewport.addEventListener("pointermove", (event) => {
     const { x, y } = clientPosition(event);
+
+    if (handleDrag) {
+      previewHandleDrag(handleDrag.edgeId, handleDrag.kind, x, y);
+      return;
+    }
 
     if (connectDrag) {
       connectDrag.lastClientX = x;
@@ -818,6 +1212,22 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
           setConnectTarget(null);
         }
         updateConnectStatus();
+      }
+      return;
+    }
+
+    if (edgeToolActive && edgeToolSourceId && !panDrag) {
+      updateEdgeToolPreview(x, y);
+      const target =
+        typeof document.elementFromPoint === "function"
+          ? document.elementFromPoint(x, y)
+          : null;
+      const card = cardFromTarget(target);
+      const targetId = card?.dataset.nodeId ?? null;
+      if (targetId && targetId !== edgeToolSourceId) {
+        setConnectTarget(targetId);
+      } else {
+        setConnectTarget(null);
       }
       return;
     }
@@ -847,6 +1257,61 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   });
 
   viewport.addEventListener("pointerup", (event) => {
+    if (handleDrag) {
+      const drag = handleDrag;
+      handleDrag = null;
+      releasePointer(drag.pointerId);
+      const edge = edgeById(drag.edgeId);
+      if (edge && lastGraph) {
+        const sourceNode = lastGraph.nodes.find((n) => n.id === edge.sourceId);
+        const targetNode = lastGraph.nodes.find((n) => n.id === edge.targetId);
+        if (sourceNode && targetNode) {
+          const sourceBox = resolveCardBox(sourceNode, findCard(edge.sourceId));
+          const targetBox = resolveCardBox(targetNode, findCard(edge.targetId));
+          const { x, y } = clientPosition(event);
+          const wp = worldPoint(x, y);
+          let sourceAnchor = edge.sourceAnchor ? { ...edge.sourceAnchor } : undefined;
+          let targetAnchor = edge.targetAnchor ? { ...edge.targetAnchor } : undefined;
+          let bend = edge.bend;
+
+          if (drag.kind === "source") {
+            sourceAnchor = nearestAnchor(sourceBox, wp);
+          } else if (drag.kind === "target") {
+            targetAnchor = nearestAnchor(targetBox, wp);
+          } else {
+            const start = resolveAnchorPoint(
+              sourceBox,
+              sourceAnchor,
+              targetAnchor ? pointOnSide(targetBox, targetAnchor) : cardCenter(targetBox),
+            );
+            const end = resolveAnchorPoint(
+              targetBox,
+              targetAnchor,
+              sourceAnchor ? pointOnSide(sourceBox, sourceAnchor) : cardCenter(sourceBox),
+            );
+            bend =
+              edge.sourceId === edge.targetId
+                ? loopBendFromPoint(sourceBox, wp)
+                : bendFromPoint(start, end, wp);
+          }
+
+          const fields: EdgeEditFields = {
+            sourceId: edge.sourceId,
+            targetId: edge.targetId,
+            typeId: edge.typeId,
+            directed: edge.directed,
+            properties: JSON.parse(JSON.stringify(edge.properties)) as GraphEdge["properties"],
+            ...(sourceAnchor ? { sourceAnchor } : {}),
+            ...(targetAnchor ? { targetAnchor } : {}),
+            ...(bend !== undefined ? { bend } : {}),
+          };
+          lastMutationDomain = "edge";
+          void Promise.resolve(handlers?.onUpdateEdge?.(edge.id, fields)).catch(() => undefined);
+        }
+      }
+      return;
+    }
+
     if (connectDrag) {
       const drag = connectDrag;
       // Keep connectDrag until we resolve; but prevent re-entry.
@@ -900,6 +1365,11 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   });
 
   viewport.addEventListener("pointercancel", () => {
+    if (handleDrag) {
+      const pointerId = handleDrag.pointerId;
+      handleDrag = null;
+      releasePointer(pointerId);
+    }
     if (connectDrag) {
       const pointerId = connectDrag.pointerId;
       connectDrag = null;
@@ -927,6 +1397,10 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     { passive: false },
   );
 
+  viewport.addEventListener("keyup", (event) => {
+    if (isSpaceKey(event)) spaceHeld = false;
+  });
+
   viewport.addEventListener("keydown", (event) => {
     if (isEditableTarget(event.target)) return;
     const key = event.key;
@@ -936,10 +1410,18 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     const lower = typeof key === "string" ? key.toLowerCase() : "";
     const meta = event.metaKey || event.ctrlKey;
 
+    if (isSpace) {
+      spaceHeld = true;
+    }
+
     if (key === "Escape") {
       if (connectSourceId) {
         event.preventDefault();
         cancelConnect();
+      }
+      if (edgeToolActive && edgeToolSourceId) {
+        event.preventDefault();
+        clearEdgeToolSource();
       }
       return;
     }
@@ -1151,6 +1633,28 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
   return {
     element,
+    isEdgeToolActive() {
+      return edgeToolActive;
+    },
+    setEdgeToolActive(active: boolean) {
+      edgeToolActive = active;
+      viewport.dataset.edgeTool = active ? "true" : "false";
+      if (!active) {
+        edgeToolSourceId = null;
+        edgeToolSourceAnchor = null;
+        setConnectTarget(null);
+        removeConnectPreview();
+        setConnectStatus("");
+        return;
+      }
+      // activating cancels keyboard/connect drag mode to avoid mixed states
+      connectSourceId = null;
+      connectClickArmed = false;
+      connectDrag = null;
+      setConnectTarget(null);
+      removeConnectPreview();
+      syncEdgeToolStatus();
+    },
     render(graph, selection) {
       const active = document.activeElement;
       let focusedNodeId: string | null = null;

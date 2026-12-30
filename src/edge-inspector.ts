@@ -86,6 +86,9 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
   let loadedEditTypeId: string | null = null;
   let currentEdgeNodes: GraphNode[] = [];
   let currentEdgeTypes: EdgeTypeDef[] = [];
+  let loadedSourceAnchor: EdgeEditFields["sourceAnchor"] = undefined;
+  let loadedTargetAnchor: EdgeEditFields["targetAnchor"] = undefined;
+  let loadedBend: EdgeEditFields["bend"] = undefined;
 
   function markEdgeDirty(): void {
     edgeDirty = true;
@@ -314,6 +317,9 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
 
   function loadEdgeFields(edge: GraphEdge | null, sourceNode: GraphNode | null): void {
     edgePropertiesRows.replaceChildren();
+    loadedSourceAnchor = edge?.sourceAnchor ? { ...edge.sourceAnchor } : undefined;
+    loadedTargetAnchor = edge?.targetAnchor ? { ...edge.targetAnchor } : undefined;
+    loadedBend = edge?.bend;
     if (edge) {
       edgeSourceSelect.value = edge.sourceId;
       edgeTargetSelect.value = edge.targetId;
@@ -348,6 +354,9 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
       typeId: edgeTypeSelect.value,
       directed: edgeDirectedInput.checked,
       properties,
+      ...(loadedSourceAnchor ? { sourceAnchor: loadedSourceAnchor } : {}),
+      ...(loadedTargetAnchor ? { targetAnchor: loadedTargetAnchor } : {}),
+      ...(loadedBend !== undefined ? { bend: loadedBend } : {}),
     };
   }
 

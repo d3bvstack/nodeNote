@@ -50,6 +50,7 @@ function createRoot(): HTMLElement {
           <div id="canvas-host" hidden>
             <div id="canvas-toolbar" class="canvas-toolbar" hidden>
               <button id="canvas-new-node" class="btn btn-primary" type="button">New Node</button>
+              <button id="canvas-edge-tool" class="btn" type="button" aria-pressed="false">Edge tool</button>
               <button id="canvas-undo" class="btn" type="button">Undo</button>
               <button id="canvas-redo" class="btn" type="button">Redo</button>
               <button id="canvas-undo-edge" class="btn" type="button">Undo edge</button>
@@ -95,6 +96,9 @@ async function bootstrap(): Promise<void> {
   ) as HTMLButtonElement;
   const canvasNewNodeButton = document.getElementById(
     "canvas-new-node",
+  ) as HTMLButtonElement;
+  const canvasEdgeToolButton = document.getElementById(
+    "canvas-edge-tool",
   ) as HTMLButtonElement;
   const canvasUndoButton = document.getElementById(
     "canvas-undo",
@@ -190,6 +194,7 @@ async function bootstrap(): Promise<void> {
       }
       return id;
     },
+    onUpdateEdge: (edgeId, fields) => workspace.updateEdge(edgeId, fields),
     onDeleteEdge: async (edgeId) => {
       const ok = await workspace.deleteEdge(edgeId);
       if (ok && selection?.kind === "edge" && selection.id === edgeId) {
@@ -387,6 +392,12 @@ async function bootstrap(): Promise<void> {
   });
   canvasNewNodeButton.addEventListener("click", () => {
     void createNodeAndSelect();
+  });
+  canvasEdgeToolButton.addEventListener("click", () => {
+    const next = !canvas.isEdgeToolActive();
+    canvas.setEdgeToolActive(next);
+    canvasEdgeToolButton.setAttribute("aria-pressed", String(next));
+    canvasEdgeToolButton.classList.toggle("btn-primary", next);
   });
   canvasUndoButton.addEventListener("click", () => {
     void workspace.undoNodeChange();

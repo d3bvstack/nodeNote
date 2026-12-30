@@ -118,7 +118,7 @@ The design tree holds the full rationale for each decision. The file
 <!-- project-inventory:start -->
 ```json
 {
-  "file_count": 48,
+  "file_count": 50,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -143,6 +143,7 @@ The design tree holds the full rationale for each decision. The file
       "src/canvas.ts",
       "src/contracts.test.ts",
       "src/contracts.ts",
+      "src/edge-inspector.test.ts",
       "src/edge-inspector.ts",
       "src/edges.test.ts",
       "src/edges.ts",
@@ -159,6 +160,7 @@ The design tree holds the full rationale for each decision. The file
       "src/outline.test.ts",
       "src/outline.ts",
       "src/store-migration-empty.test.ts",
+      "src/store-migration-nonrecord.test.ts",
       "src/store-migration.test.ts",
       "src/store-open-failure.test.ts",
       "src/store.test.ts",

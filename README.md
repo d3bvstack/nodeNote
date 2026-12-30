@@ -109,7 +109,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 48,
+  "file_count": 50,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -134,6 +134,7 @@ governs visual details only.
       "src/canvas.ts",
       "src/contracts.test.ts",
       "src/contracts.ts",
+      "src/edge-inspector.test.ts",
       "src/edge-inspector.ts",
       "src/edges.test.ts",
       "src/edges.ts",
@@ -150,6 +151,7 @@ governs visual details only.
       "src/outline.test.ts",
       "src/outline.ts",
       "src/store-migration-empty.test.ts",
+      "src/store-migration-nonrecord.test.ts",
       "src/store-migration.test.ts",
       "src/store-open-failure.test.ts",
       "src/store.test.ts",
@@ -248,6 +250,11 @@ governs visual details only.
       "purpose": "Shared ctr:graph@v2 types and contract constants."
     },
     {
+      "path": "src/edge-inspector.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the shared Edge inspector: dirty preservation, anchor/bend preservation, and create/save/delete/reverse flows."
+    },
+    {
       "path": "src/edge-inspector.ts",
       "kind": "source",
       "purpose": "Shared Edge inspector UI for creating/editing/deleting Edges and managing custom Edge types, mounted as a side panel."
@@ -326,6 +333,11 @@ governs visual details only.
       "path": "src/store-migration-empty.test.ts",
       "kind": "test",
       "purpose": "Tests for store migration behavior on empty/missing data."
+    },
+    {
+      "path": "src/store-migration-nonrecord.test.ts",
+      "kind": "test",
+      "purpose": "Tests for v1 migration skipping non-record values in the projects store."
     },
     {
       "path": "src/store-migration.test.ts",

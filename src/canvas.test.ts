@@ -725,3 +725,369 @@ describe("createCanvasView re-render state", () => {
     expect(handlers.onSelect).toHaveBeenCalledTimes(1);
   });
 });
+
+function makeEdgeGraph(): ProjectGraph {
+  const graph = makeGraph();
+  graph.edges = [
+    {
+      id: "e1",
+      projectId: "p1",
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+      directed: true,
+      properties: {},
+    },
+  ];
+  return graph;
+}
+
+function edgeGroups(view: { element: HTMLElement }): SVGGElement[] {
+  return Array.from(view.element.querySelectorAll<SVGGElement>(".canvas-edge"));
+}
+
+function edgeHit(edge: Element): SVGPathElement {
+  return edge.querySelector<SVGPathElement>(".canvas-edge-hit")!;
+}
+
+function edgeLine(edge: Element): SVGPathElement {
+  return edge.querySelector<SVGPathElement>(".canvas-edge-line")!;
+}
+
+describe("createCanvasView edges", () => {
+  it("renders SVG edge connectors with labels and direction markers", () => {
+    const graph = makeEdgeGraph();
+    graph.edges.push({
+      id: "e2",
+      projectId: "p1",
+      sourceId: "n2",
+      targetId: "n1",
+      typeId: "mentions",
+      directed: false,
+      properties: {},
+    });
+    const view = createCanvasView();
+    view.render(graph, null);
+
+    const groups = edgeGroups(view);
+    expect(groups.map((g) => g.dataset.edgeId)).toEqual(["e1", "e2"]);
+
+    const e1 = groups[0];
+    expect(e1.getAttribute("role")).toBe("button");
+    expect(e1.getAttribute("aria-label")).toBe("Edge causes from Aria to Porto");
+    expect(e1.querySelector(".canvas-edge-label text")?.textContent).toBe("causes");
+    expect(edgeLine(e1).getAttribute("marker-end")).toMatch(/^url\(#canvas-arrow-/);
+    expect(edgeLine(e1).getAttribute("marker-end")).toContain("causes");
+
+    const e2 = groups[1];
+    expect(e2.querySelector(".canvas-edge-label text")?.textContent).toBe("mentions");
+    expect(edgeLine(e2).getAttribute("marker-end")).toBeNull();
+
+    const defs = view.element.querySelectorAll("marker");
+    expect(defs.length).toBeGreaterThan(0);
+  });
+
+  it("renders parallel same-pair edges with distinct geometry and independent selection", () => {
+    const graph = makeEdgeGraph();
+    graph.edges.push({
+      id: "e2",
+      projectId: "p1",
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "opposes",
+      directed: true,
+      properties: {},
+    });
+    const onSelect = vi.fn();
+    const view = createCanvasView({ onSelect });
+    view.render(graph, null);
+
+    const groups = edgeGroups(view);
+    expect(groups).toHaveLength(2);
+    const d1 = edgeLine(groups[0]).getAttribute("d");
+    const d2 = edgeLine(groups[1]).getAttribute("d");
+    expect(d1).not.toBe(d2);
+    expect(edgeHit(groups[0]).getAttribute("d")).toBe(d1);
+    expect(edgeHit(groups[1]).getAttribute("d")).toBe(d2);
+
+    edgeHit(groups[1]).dispatchEvent(pointerEvent("pointerdown", { clientX: 0, clientY: 0 }));
+    expect(onSelect).toHaveBeenCalledWith({ kind: "edge", id: "e2" });
+  });
+
+  it("selects an edge on pointerdown without starting pan", () => {
+    const onSelect = vi.fn();
+    const view = createCanvasView({ onSelect });
+    view.render(makeEdgeGraph(), null);
+
+    const group = edgeGroups(view)[0];
+    edgeHit(group).dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10 }));
+    edgeHit(group).dispatchEvent(pointerEvent("pointermove", { clientX: 60, clientY: 60 }));
+    edgeHit(group).dispatchEvent(pointerEvent("pointerup", { clientX: 60, clientY: 60 }));
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith({ kind: "edge", id: "e1" });
+    expect(parseTransform(view)).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it("creates an edge by dragging from a connect handle to a target node", async () => {
+    const handlers: CanvasHandlers = {
+      onSelect: vi.fn(),
+      onMoveNode: vi.fn(),
+      onCreateEdge: vi.fn().mockResolvedValue("e-new"),
+    };
+    const view = createCanvasView(handlers);
+    view.render(makeGraph(), null);
+    const handle = view.element.querySelector<HTMLElement>('.canvas-node-connect[data-node-id="n1"]')!;
+    const targetCard = cards(view)[1];
+    const originalElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = vi.fn(() => targetCard);
+
+    handle.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
+    viewport(view).dispatchEvent(pointerEvent("pointermove", { clientX: 80, clientY: 80, pointerId: 1 }));
+    viewport(view).dispatchEvent(pointerEvent("pointerup", { clientX: 80, clientY: 80, pointerId: 1 }));
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(handlers.onMoveNode).not.toHaveBeenCalled();
+    expect(handlers.onCreateEdge).toHaveBeenCalledTimes(1);
+    expect(handlers.onCreateEdge).toHaveBeenCalledWith({
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+    });
+    expect(handlers.onSelect).toHaveBeenCalledWith({ kind: "edge", id: "e-new" });
+
+    document.elementFromPoint = originalElementFromPoint;
+  });
+
+  it("cancels connect drag on invalid drop or Escape without mutation", async () => {
+    const handlers: CanvasHandlers = {
+      onCreateEdge: vi.fn().mockResolvedValue("e-new"),
+    };
+    const view = createCanvasView(handlers);
+    view.render(makeGraph(), null);
+    const handle = view.element.querySelector<HTMLElement>('.canvas-node-connect[data-node-id="n1"]')!;
+    const originalElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = vi.fn(() => viewport(view));
+
+    handle.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 2 }));
+    viewport(view).dispatchEvent(pointerEvent("pointermove", { clientX: 80, clientY: 80, pointerId: 2 }));
+    viewport(view).dispatchEvent(pointerEvent("pointerup", { clientX: 80, clientY: 80, pointerId: 2 }));
+    await Promise.resolve();
+    expect(handlers.onCreateEdge).not.toHaveBeenCalled();
+
+    // Escape cancels an armed click-connect.
+    handle.dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 3 }));
+    viewport(view).dispatchEvent(pointerEvent("pointerup", { clientX: 10, clientY: 10, pointerId: 3 }));
+    viewport(view).dispatchEvent(keyboardEvent("Escape"));
+    expect(handlers.onCreateEdge).not.toHaveBeenCalled();
+    document.elementFromPoint = originalElementFromPoint;
+  });
+
+  it("supports keyboard connect: C arms, arrows cycle target without moving node, Enter creates", async () => {
+    const handlers: CanvasHandlers = {
+      onMoveNode: vi.fn(),
+      onCreateEdge: vi.fn().mockResolvedValue("e-k"),
+      onSelect: vi.fn(),
+    };
+    const view = createCanvasView(handlers);
+    view.render(makeGraph(), { kind: "node", id: "n1" });
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(keyboardEvent("c"));
+    expect(view.element.querySelector(".canvas-connect-status")?.textContent).toContain("Connecting from Aria");
+
+    // Arrow cycles target but must not move node.
+    viewport(view).dispatchEvent(keyboardEvent("ArrowRight"));
+    expect(handlers.onMoveNode).not.toHaveBeenCalled();
+    expect(view.element.querySelector(".canvas-connect-status")?.textContent).toContain("Porto");
+
+    viewport(view).dispatchEvent(keyboardEvent("Enter"));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(handlers.onCreateEdge).toHaveBeenCalledWith({
+      sourceId: "n1",
+      targetId: "n2",
+      typeId: "causes",
+    });
+    expect(handlers.onSelect).toHaveBeenCalledWith({ kind: "edge", id: "e-k" });
+  });
+
+  it("Escape cancels keyboard connect mode without creating", () => {
+    const handlers: CanvasHandlers = { onCreateEdge: vi.fn(), onMoveNode: vi.fn() };
+    const view = createCanvasView(handlers);
+    view.render(makeGraph(), { kind: "node", id: "n1" });
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(keyboardEvent("c"));
+    viewport(view).dispatchEvent(keyboardEvent("ArrowDown"));
+    viewport(view).dispatchEvent(keyboardEvent("Escape"));
+    viewport(view).dispatchEvent(keyboardEvent("Enter"));
+
+    expect(handlers.onCreateEdge).not.toHaveBeenCalled();
+    // connect mode cancelled, so Enter on viewport with node selected should not create
+  });
+
+  it("deletes a selected/focused edge with Delete/Backspace", () => {
+    const onDeleteEdge = vi.fn();
+    const view = createCanvasView({ onDeleteEdge });
+    view.render(makeEdgeGraph(), { kind: "edge", id: "e1" });
+
+    const group = edgeGroups(view)[0];
+    group.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    expect(onDeleteEdge).toHaveBeenCalledWith("e1");
+
+    group.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    expect(onDeleteEdge).toHaveBeenCalledTimes(2);
+  });
+
+  it("routes undo/redo keyboard to edge handlers when edge selected, node handlers otherwise", () => {
+    const handlers: CanvasHandlers = {
+      onUndoNode: vi.fn(),
+      onRedoNode: vi.fn(),
+      onUndoEdge: vi.fn(),
+      onRedoEdge: vi.fn(),
+    };
+    const view = createCanvasView(handlers);
+    const graph = makeEdgeGraph();
+
+    view.render(graph, { kind: "edge", id: "e1" });
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(handlers.onUndoEdge).toHaveBeenCalledTimes(1);
+    expect(handlers.onUndoNode).not.toHaveBeenCalled();
+
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    expect(handlers.onRedoEdge).toHaveBeenCalledTimes(1);
+    expect(handlers.onRedoNode).not.toHaveBeenCalled();
+
+    view.render(graph, { kind: "node", id: "n1" });
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(handlers.onUndoNode).toHaveBeenCalledTimes(1);
+    expect(handlers.onUndoEdge).toHaveBeenCalledTimes(1);
+
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(handlers.onRedoNode).toHaveBeenCalledTimes(1);
+  });
+
+  it("routes keyboard undo to edge handler after deleting a selected edge (selection cleared)", () => {
+    const handlers: CanvasHandlers = {
+      onDeleteEdge: vi.fn(),
+      onUndoNode: vi.fn(),
+      onUndoEdge: vi.fn(),
+    };
+    const view = createCanvasView(handlers);
+    const graph = makeEdgeGraph();
+    view.render(graph, { kind: "edge", id: "e1" });
+
+    const group = edgeGroups(view)[0];
+    group.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    expect(handlers.onDeleteEdge).toHaveBeenCalledWith("e1");
+
+    // Simulate main clearing selection after delete.
+    view.render({ ...graph, edges: [] }, null);
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(handlers.onUndoEdge).toHaveBeenCalledTimes(1);
+    expect(handlers.onUndoNode).not.toHaveBeenCalled();
+  });
+
+  it("E key selects an edge for keyboard access when a node is selected", () => {
+    const onSelect = vi.fn();
+    const view = createCanvasView({ onSelect });
+    const graph = makeEdgeGraph();
+    view.render(graph, { kind: "node", id: "n1" });
+
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "e", bubbles: true, cancelable: true }));
+    expect(onSelect).toHaveBeenCalledWith({ kind: "edge", id: "e1" });
+  });
+
+  it("when edge is selected but a node card is focused, arrow keys move the focused node", () => {
+    const onMoveNode = vi.fn();
+    const onSelect = vi.fn();
+    const graph = makeEdgeGraph();
+    const view = createCanvasView({ onMoveNode, onSelect });
+    document.body.append(view.element);
+    view.render(graph, { kind: "edge", id: "e1" });
+    const n1 = cards(view).find((c) => c.dataset.nodeId === "n1")!;
+    n1.focus();
+
+    n1.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(onMoveNode).toHaveBeenCalledWith("n1", 110, 200);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("keyboard create then Delete removes the new edge (focus moves to created edge)", async () => {
+    const onCreateEdge = vi.fn(() => "e-new");
+    const onDeleteEdge = vi.fn();
+    const graph = makeEdgeGraph();
+    const graphWithNew: ProjectGraph = {
+      ...graph,
+      edges: [
+        ...graph.edges,
+        {
+          id: "e-new",
+          projectId: "p1",
+          sourceId: "n1",
+          targetId: "n2",
+          typeId: "causes",
+          directed: true,
+          properties: {},
+        },
+      ],
+    };
+    const onSelect = vi.fn((selection: { kind: "node" | "edge"; id: string }) => {
+      if (selection.kind === "edge" && selection.id === "e-new") {
+        view.render(graphWithNew, selection);
+      }
+    });
+    const view = createCanvasView({ onCreateEdge, onDeleteEdge, onSelect });
+    document.body.append(view.element);
+    view.render(graph, { kind: "node", id: "n1" });
+    const n1 = cards(view)[0];
+    n1.focus();
+
+    n1.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true, cancelable: true }));
+    n1.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onCreateEdge).toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledWith({ kind: "edge", id: "e-new" });
+
+    const edgeGroup = edgeGroups(view).find((g) => g.dataset.edgeId === "e-new");
+    expect(edgeGroup).toBeTruthy();
+    expect(document.activeElement).toBe(edgeGroup);
+
+    edgeGroup!.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    expect(onDeleteEdge).toHaveBeenCalledWith("e-new");
+  });
+
+  it("preserves pan/zoom and restores edge focus/selection after re-render when edge still exists", () => {
+    const view = createCanvasView();
+    const graph = makeEdgeGraph();
+    document.body.append(view.element);
+    view.render(graph, { kind: "edge", id: "e1" });
+    stubRect(view);
+
+    viewport(view).dispatchEvent(keyboardEvent("+"));
+    viewport(view).dispatchEvent(pointerEvent("pointerdown", { clientX: 0, clientY: 0 }));
+    viewport(view).dispatchEvent(pointerEvent("pointermove", { clientX: 30, clientY: 15 }));
+    viewport(view).dispatchEvent(pointerEvent("pointerup", { clientX: 30, clientY: 15 }));
+    const before = parseTransform(view);
+
+    const edge = edgeGroups(view)[0];
+    edge.focus();
+    expect(document.activeElement).toBe(edge);
+
+    view.render(graph, { kind: "edge", id: "e1" });
+
+    expect(parseTransform(view)).toEqual(before);
+    const after = edgeGroups(view)[0];
+    expect(after).not.toBe(edge);
+    expect(document.activeElement).toBe(after);
+    expect(after.dataset.edgeId).toBe("e1");
+    expect(after.dataset.selected).toBe("true");
+  });
+});

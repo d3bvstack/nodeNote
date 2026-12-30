@@ -1,4 +1,5 @@
 import type {
+  EdgeAnchor,
   EdgeTypeDef,
   GraphEdge,
   JsonValue,
@@ -20,6 +21,9 @@ export interface EdgeCreateFields {
   typeId: string;
   directed?: boolean;
   properties?: Record<string, JsonValue>;
+  sourceAnchor?: EdgeAnchor;
+  targetAnchor?: EdgeAnchor;
+  bend?: number;
 }
 
 export interface EdgeEditFields {
@@ -28,6 +32,9 @@ export interface EdgeEditFields {
   typeId: string;
   directed: boolean;
   properties: Record<string, JsonValue>;
+  sourceAnchor?: EdgeAnchor;
+  targetAnchor?: EdgeAnchor;
+  bend?: number;
 }
 
 export interface EdgeTypeCreateFields {
@@ -115,6 +122,31 @@ function assertNodeInProject(
   }
 }
 
+function isEdgeSide(value: unknown): value is EdgeAnchor["side"] {
+  return value === "top" || value === "right" || value === "bottom" || value === "left";
+}
+
+function normalizeAnchor(value: unknown): EdgeAnchor | undefined {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object") {
+    throw new Error("Edge anchor must be an object.");
+  }
+  const anchor = value as { side?: unknown; t?: unknown };
+  if (!isEdgeSide(anchor.side) || typeof anchor.t !== "number" || !Number.isFinite(anchor.t)) {
+    throw new Error("Edge anchor must have a valid side and numeric t.");
+  }
+  return { side: anchor.side, t: Math.min(1, Math.max(0, anchor.t)) };
+}
+
+function normalizeBend(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error("Edge bend must be a finite number.");
+  }
+  if (value === 0) return undefined;
+  return value;
+}
+
 function validateEdgeRefs(
   graph: EdgeGraphContext,
   fields: { sourceId: string; targetId: string; typeId: string },
@@ -136,6 +168,9 @@ export function createGraphEdge(
   if (graph.edges.some((edge) => edge.id === id)) {
     throw new Error(`Edge already exists: ${id}`);
   }
+  const sourceAnchor = normalizeAnchor(fields.sourceAnchor);
+  const targetAnchor = normalizeAnchor(fields.targetAnchor);
+  const bend = normalizeBend(fields.bend);
   return {
     id,
     projectId: graph.project.id,
@@ -144,6 +179,9 @@ export function createGraphEdge(
     typeId: fields.typeId,
     directed: fields.directed ?? directedDefaultForType(graph, fields.typeId),
     properties: cloneJson(fields.properties ?? {}),
+    ...(sourceAnchor ? { sourceAnchor } : {}),
+    ...(targetAnchor ? { targetAnchor } : {}),
+    ...(bend !== undefined ? { bend } : {}),
   };
 }
 
@@ -154,6 +192,9 @@ export function editableFieldsOfEdge(edge: GraphEdge): EdgeEditFields {
     typeId: edge.typeId,
     directed: edge.directed,
     properties: cloneJson(edge.properties),
+    ...(edge.sourceAnchor ? { sourceAnchor: { ...edge.sourceAnchor } } : {}),
+    ...(edge.targetAnchor ? { targetAnchor: { ...edge.targetAnchor } } : {}),
+    ...(edge.bend !== undefined ? { bend: edge.bend } : {}),
   };
 }
 
@@ -182,7 +223,10 @@ export function applyEdgeEdit(
   graph: EdgeGraphContext,
 ): GraphEdge {
   validateEdgeRefs(graph, fields);
-  return {
+  const sourceAnchor = normalizeAnchor(fields.sourceAnchor);
+  const targetAnchor = normalizeAnchor(fields.targetAnchor);
+  const bend = normalizeBend(fields.bend);
+  const next: GraphEdge = {
     ...edge,
     sourceId: fields.sourceId,
     targetId: fields.targetId,
@@ -190,15 +234,28 @@ export function applyEdgeEdit(
     directed: fields.directed,
     properties: cloneJson(fields.properties),
   };
+  if (sourceAnchor) next.sourceAnchor = sourceAnchor;
+  else delete next.sourceAnchor;
+  if (targetAnchor) next.targetAnchor = targetAnchor;
+  else delete next.targetAnchor;
+  if (bend !== undefined) next.bend = bend;
+  else delete next.bend;
+  return next;
 }
 
 export function reverseEdge(edge: GraphEdge): GraphEdge {
-  return {
+  const next: GraphEdge = {
     ...edge,
     sourceId: edge.targetId,
     targetId: edge.sourceId,
     properties: cloneJson(edge.properties),
   };
+  if (edge.targetAnchor) next.sourceAnchor = { ...edge.targetAnchor };
+  else delete next.sourceAnchor;
+  if (edge.sourceAnchor) next.targetAnchor = { ...edge.sourceAnchor };
+  else delete next.targetAnchor;
+  if (edge.bend !== undefined) next.bend = edge.bend === 0 ? 0 : -edge.bend;
+  return next;
 }
 
 export function slugifyEdgeTypeName(name: string): string {

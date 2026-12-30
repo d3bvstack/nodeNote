@@ -221,9 +221,6 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
       if (wasAutoForOld && value === "" && !newSeeds.has(key) && (seededBy === oldPreset || oldSeeds.has(key))) {
         row.remove();
         removed = true;
-      } else if (!isManual && seededBy && seededBy === oldPreset && newSeeds.has(key)) {
-        row.dataset.seededBy = newPreset ?? "";
-        if (!newPreset) delete row.dataset.seededBy;
       }
     }
     if (removed) markInspectorDirty();
@@ -358,10 +355,8 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
   wikiConfirmSave.addEventListener("click", () => {
     const pending = wikiConfirmation;
     if (!pending) return;
-    if (pending.editSeq !== inspectorEditSeq) {
-      dismissWikiConfirmation();
-      return;
-    }
+    // If the form changed since confirmation, markInspectorDirty() already
+    // dismissed the confirmation; this handler only runs for the live one.
     dismissWikiConfirmation();
     saveNodeFields(pending.nodeId, pending.fields, pending.titles);
   });

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-30T10:25:19.273Z",
+  "updated_at": "2026-12-30T17:55:52.732Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -991,6 +991,860 @@
       "verdict": null,
       "log_ref": null,
       "summary": "child execution failed"
+    },
+    "plan-review-01": {
+      "id": "plan-review-01",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Adversarially review the issue-9 implementation plan for completeness and risk against acceptance criteria",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/**"
+      ],
+      "refs": [
+        "/tmp/opencode/issue-9-plan.md",
+        "spec:node-graph@v2",
+        ".agent/contracts/graph.md",
+        "DESIGN.md",
+        "src/canvas.ts",
+        "src/workspace.ts",
+        "src/main.ts",
+        "src/edges.ts",
+        "src/edge-inspector.ts",
+        ".agent/spec.md"
+      ],
+      "verify": "none",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "exp-09": {
+      "id": "exp-09",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Map canvas integration points for issue #9: edge SVG layer, node geometry/selection/focus, keyboard/handlers, undo hooks, main.ts wiring, test patterns.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/workspace.ts",
+        "DESIGN.md"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": null,
+        "lint": null,
+        "test": null
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-09a": {
+      "id": "sub-09a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Implement issue #9 canvas edge render/select/connect/keyboard/delete per artifact brief. Keep existing node behavior; no main.ts changes.",
+      "deps": [],
+      "rw": [
+        "src/canvas.ts",
+        "src/styles.css",
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/main.ts",
+        "src/workspace.ts",
+        "src/store.ts",
+        "src/contracts.ts",
+        "src/edges.ts",
+        "src/edge-inspector.ts"
+      ],
+      "refs": [
+        "artifact:task-09-canvas",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-006-edge-ontology-and-direction",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "src/canvas.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/edges.ts",
+        "src/outline.ts",
+        "src/contracts.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": 1,
+        "test": "44/44"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-09b": {
+      "id": "sub-09b",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Wire canvas edge handlers/undo-redo toolbar in main.ts and add main.test.ts coverage per artifact brief.",
+      "deps": [],
+      "rw": [
+        "src/main.ts",
+        "src/main.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/canvas.ts",
+        "src/workspace.ts",
+        "src/store.ts",
+        "src/contracts.ts",
+        "src/edges.ts",
+        "src/edge-inspector.ts",
+        "src/styles.css"
+      ],
+      "refs": [
+        "artifact:task-09-main",
+        "artifact:task-09-canvas",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/canvas.ts",
+        "src/workspace.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": 1,
+        "test": "12/12"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "ver-09b": {
+      "id": "ver-09b",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Adversarially verify issue #9 canvas edge impl against acceptance criteria; report defects only with evidence.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/9",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts",
+        "src/edges.ts",
+        "src/workspace.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "ver-09d": {
+      "id": "ver-09d",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Adversarially verify issue #9 canvas edge impl against acceptance criteria; report defects only with evidence.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/9",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts",
+        "src/edges.ts",
+        "src/workspace.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "ver-09c": {
+      "id": "ver-09c",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarially review issue #9 canvas edge changes vs spec/acceptance. Report only defects with evidence.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-006-edge-ontology-and-direction",
+        "design:node-graph/dec-013-stack-and-rendering",
+        "git:HEAD",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "ver-09e": {
+      "id": "ver-09e",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Re-review issue #9 canvas edge impl after fixes; verify acceptance and prior defects are resolved. Evidence only.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/9",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts",
+        "src/edges.ts",
+        "src/workspace.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "ver-09f": {
+      "id": "ver-09f",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Re-review issue #9 canvas edge impl after fixes; verify acceptance and prior defects are resolved. Evidence only.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/9",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts",
+        "src/edges.ts",
+        "src/workspace.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "ver-09g": {
+      "id": "ver-09g",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Re-review issue #9 canvas edge impl after latest fixes; verify acceptance and no regressions. Evidence only.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/9",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts",
+        "src/edges.ts",
+        "src/workspace.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "gate",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
+    },
+    "ver-09h": {
+      "id": "ver-09h",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Re-review issue #9 canvas edge impl after latest fixes; verify acceptance and no regressions. Evidence only.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "**/*"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/9",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/styles.css",
+        "src/canvas.test.ts",
+        "src/main.test.ts",
+        "src/edges.ts",
+        "src/workspace.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "gate",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "61/61"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov-canvas": {
+      "id": "sub-cov-canvas",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Add quality canvas.test.ts coverage for edge tool/anchor/handle flows per brief. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "artifact:task-cov-canvas",
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "48/48"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov-store": {
+      "id": "sub-cov-store",
+      "parent": null,
+      "status": "ESCALATE",
+      "obj": "Add quality store/edges tests for anchor/bend validation and uncovered branches per brief. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/store.test.ts",
+        "src/edges.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts",
+        "src/canvas.ts",
+        "src/main.ts"
+      ],
+      "refs": [
+        "artifact:task-cov-store-edges",
+        "src/store.ts",
+        "src/store.test.ts",
+        "src/edges.ts",
+        "src/edges.test.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 0,
+        "lint": null,
+        "test": "15/15"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES ESCALATE"
+    },
+    "sub-cov-main": {
+      "id": "sub-cov-main",
+      "parent": null,
+      "status": "ESCALATE",
+      "obj": "Add quality main.test.ts coverage for edge tool toggle and edge update wiring per brief. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/main.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts",
+        "src/workspace.ts"
+      ],
+      "refs": [
+        "artifact:task-cov-main",
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/canvas.ts",
+        "src/workspace.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 0,
+        "lint": null,
+        "test": "65/65"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES ESCALATE"
+    },
+    "sub-rebuild-canvas": {
+      "id": "sub-rebuild-canvas",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Rebuild src/canvas.ts to implement edge tool + draggable anchor/bend handles with commit-on-pointerup, satisfying existing tests.",
+      "deps": [],
+      "rw": [
+        "src/canvas.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/canvas.test.ts",
+        "src/main.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts",
+        "src/edge-inspector.ts"
+      ],
+      "refs": [
+        "artifact:task-rebuild-canvas",
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        "src/contracts.ts",
+        "src/edges.ts",
+        "src/main.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "89/89"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov2-canvas": {
+      "id": "sub-cov2-canvas",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Increase canvas.ts branch coverage with quality tests (edge tool/handles/connect/focus/guard branches). No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts",
+        "src/edge-inspector.ts",
+        "src/inspector.ts",
+        "src/outline.ts",
+        "src/workspace.ts"
+      ],
+      "refs": [
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        ".agent/contracts/graph.md"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "18/18"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov2-main": {
+      "id": "sub-cov2-main",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Increase main.ts branch/function coverage by exercising outline edge handlers and remaining wiring. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/main.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts",
+        "src/outline.ts",
+        "src/workspace.ts"
+      ],
+      "refs": [
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/outline.ts",
+        "src/edge-inspector.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "19/19"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov2-inspector": {
+      "id": "sub-cov2-inspector",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Increase inspector.ts branch coverage for uncovered preset/seed/wiki-confirm branches. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/inspector.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/inspector.ts",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "src/inspector.ts",
+        "src/inspector.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "12/12"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov2-edgeinspector": {
+      "id": "sub-cov2-edgeinspector",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Increase edge-inspector.ts branch coverage (uncovered line/branch around 263). No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/edge-inspector.test.ts",
+        "src/outline-inspector.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/edge-inspector.ts",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "src/edge-inspector.ts",
+        "src/edge-inspector.test.ts",
+        "src/outline-inspector.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "86/86"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov2-workspace": {
+      "id": "sub-cov2-workspace",
+      "parent": null,
+      "status": "ESCALATE",
+      "obj": "Increase workspace.ts branch coverage for uncovered stale-commit/edge-case branches. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/workspace.test.ts",
+        "src/workspace-extra.test.ts",
+        "src/workspace-edges.test.ts",
+        "src/workspace-nodes.test.ts",
+        "src/workspace-position.test.ts",
+        "src/workspace-wiki-links.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/workspace.ts",
+        "src/main.ts",
+        "src/canvas.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "src/workspace.ts",
+        "src/workspace.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 0,
+        "lint": null,
+        "test": "105/105"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES ESCALATE"
+    },
+    "sub-cov3-canvas": {
+      "id": "sub-cov3-canvas",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Push canvas.ts branch coverage higher by adding tests for uncovered branches/lines. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "src/canvas.ts",
+        "src/canvas.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 0,
+        "lint": null,
+        "test": "16/16"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES FAIL"
+    },
+    "sub-cov3-inspector": {
+      "id": "sub-cov3-inspector",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Cover remaining inspector.ts branches if reachable via public UI/tests; no production code changes.",
+      "deps": [],
+      "rw": [
+        "src/inspector.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/inspector.ts",
+        "src/contracts.ts",
+        "src/nodes.ts"
+      ],
+      "refs": [
+        "src/inspector.ts",
+        "src/inspector.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": 1,
+        "lint": null,
+        "test": "25/25"
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-cov3-main-edge": {
+      "id": "sub-cov3-main-edge",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Cover remaining main.ts and edge-inspector.ts uncovered branches. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/main.test.ts",
+        "src/edge-inspector.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/main.ts",
+        "src/edge-inspector.ts",
+        "src/contracts.ts",
+        "src/edges.ts"
+      ],
+      "refs": [
+        "src/main.ts",
+        "src/main.test.ts",
+        "src/edge-inspector.ts",
+        "src/edge-inspector.test.ts"
+      ],
+      "verify": "none",
+      "receipt": {
+        "build": null,
+        "type": null,
+        "lint": null,
+        "test": null
+      },
+      "verdict": null,
+      "log_ref": null,
+      "summary": "RES PASS"
+    },
+    "sub-research-canvas-branches": {
+      "id": "sub-research-canvas-branches",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Analyze remaining uncovered canvas.ts branches and propose concrete, behavior-preserving ways to reach 95% global branch coverage.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/**"
+      ],
+      "refs": [
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        "vite.config.ts"
+      ],
+      "verify": "none",
+      "receipt": null,
+      "verdict": null,
+      "log_ref": null,
+      "summary": "invalid envelope: "
+    },
+    "sub-cov4-canvas": {
+      "id": "sub-cov4-canvas",
+      "parent": null,
+      "status": "RUNNING",
+      "obj": "Add canvas.test.ts cases for uncovered canvas.ts branches per research notes to raise global branch coverage >=95%. No production code changes.",
+      "deps": [],
+      "rw": [
+        "src/canvas.test.ts"
+      ],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/canvas.ts",
+        "src/main.ts",
+        "src/store.ts",
+        "src/edges.ts",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        "vite.config.ts"
+      ],
+      "verify": "none",
+      "receipt": null,
+      "verdict": null,
+      "log_ref": null,
+      "summary": ""
     }
   }
 }

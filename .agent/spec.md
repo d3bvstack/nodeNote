@@ -44,7 +44,10 @@ the settled node governs).
     `located-in`, `allied-with`, `precedes`, `opposes`,
     `mentions`/`relates-to`) plus user-defined types stored per
     Project; directed by default, undirected allowed, multiple Edges
-    between the same pair allowed, Edge properties allowed. (`dec-006`)
+    between the same pair allowed, Edge properties allowed. An Edge may
+    carry optional `sourceAnchor`/`targetAnchor` (normalized border
+    side+`t`) and optional `bend` (signed px curve offset) for manual
+    canvas routing; absent values mean auto layout/snap. (`dec-006`)
   - Optional long-form Markdown body per Node. `[[Title]]` in prose
     links to an existing Node and creates/updates a `mentions` Edge;
     unresolved titles create a Node only on explicit user confirm;
@@ -58,7 +61,7 @@ the settled node governs).
 - Persistence invariants:
   - IndexedDB is the working store; the canonical interchange/backup
     format is one single-file JSON export per Project
-    (`ctr:graph@v2` formatVersion 1); export→import round-trips losslessly.
+    (`ctr:graph@v3` formatVersion 1); export→import round-trips losslessly.
   - `importProject` validates format + formatVersion === 1 and rejects
     structurally invalid graphs (missing/wrong-typed required fields,
     duplicate IDs, cross-project references, or broken edge node/type

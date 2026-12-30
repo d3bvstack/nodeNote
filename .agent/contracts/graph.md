@@ -1,11 +1,13 @@
 # Contracts
 
-## graph@v2
+## graph@v3
 
 Shared data model, export format, and storage interface for
-`spec:node-graph@v2`. Coordinator-owned; subagents treat it as
+`spec:node-graph@v3`. Coordinator-owned; subagents treat it as
 read-only truth and escalate `blk.k: "contract_conflict"` instead of
-editing it. Bump to `graph@v2` on any breaking change.
+editing it. Bump to `graph@v3` on any breaking change.
+
+Supersedes `graph@v2`: additive optional edge anchor/bend fields.
 
 Source decisions: `design:node-graph/dec-005-node-type-model`,
 `design:node-graph/dec-006-edge-ontology-and-direction`,
@@ -54,6 +56,13 @@ interface EdgeTypeDef {
   builtin: boolean;
 }
 
+type EdgeSide = "top" | "right" | "bottom" | "left";
+
+interface EdgeAnchor {
+  side: EdgeSide;
+  t: number; // 0..1 along side (clamped on read)
+}
+
 interface GraphEdge {
   id: Id;
   projectId: Id;
@@ -62,6 +71,9 @@ interface GraphEdge {
   typeId: string; // references EdgeTypeDef.id in this Project
   directed: boolean; // default from EdgeTypeDef.directedByDefault
   properties: Record<string, JsonValue>;
+  sourceAnchor?: EdgeAnchor; // optional; absent = auto border snap
+  targetAnchor?: EdgeAnchor; // optional; absent = auto border snap
+  bend?: number; // optional signed px curve offset; absent = auto
   // Multiple edges between the same pair (even same type) are legal.
 }
 

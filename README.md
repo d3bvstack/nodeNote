@@ -109,7 +109,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 50,
+  "file_count": 55,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -134,15 +134,19 @@ governs visual details only.
       "src/canvas.ts",
       "src/contracts.test.ts",
       "src/contracts.ts",
+      "src/dom.ts",
       "src/edge-inspector.test.ts",
       "src/edge-inspector.ts",
       "src/edges.test.ts",
       "src/edges.ts",
+      "src/guards.ts",
+      "src/history.ts",
       "src/inspector.test.ts",
       "src/inspector.ts",
       "src/main-bootstrap-error.test.ts",
       "src/main.test.ts",
       "src/main.ts",
+      "src/node-display.ts",
       "src/nodes.test.ts",
       "src/nodes.ts",
       "src/outline-edge.test.ts",
@@ -150,6 +154,7 @@ governs visual details only.
       "src/outline-wiki-links.test.ts",
       "src/outline.test.ts",
       "src/outline.ts",
+      "src/properties.ts",
       "src/store-migration-empty.test.ts",
       "src/store-migration-nonrecord.test.ts",
       "src/store-migration.test.ts",
@@ -250,6 +255,11 @@ governs visual details only.
       "purpose": "Shared ctr:graph@v2 types and contract constants."
     },
     {
+      "path": "src/dom.ts",
+      "kind": "source",
+      "purpose": "Shared DOM helper for creating typed HTML elements."
+    },
+    {
       "path": "src/edge-inspector.test.ts",
       "kind": "test",
       "purpose": "Tests for the shared Edge inspector: dirty preservation, anchor/bend preservation, and create/save/delete/reverse flows."
@@ -268,6 +278,16 @@ governs visual details only.
       "path": "src/edges.ts",
       "kind": "source",
       "purpose": "Pure Edge domain operations (create/edit/reverse/delete, custom Edge types) plus snapshot undo/redo history over the {edges, edgeTypes} slice."
+    },
+    {
+      "path": "src/guards.ts",
+      "kind": "source",
+      "purpose": "Shared type/clone guards (isRecord, cloneJson) for domain and store modules."
+    },
+    {
+      "path": "src/history.ts",
+      "kind": "source",
+      "purpose": "Generic capped undo/redo history stack used by node and edge histories."
     },
     {
       "path": "src/inspector.test.ts",
@@ -293,6 +313,11 @@ governs visual details only.
       "path": "src/main.ts",
       "kind": "source",
       "purpose": "App bootstrap: theme, store wiring, and initial UI actions."
+    },
+    {
+      "path": "src/node-display.ts",
+      "kind": "source",
+      "purpose": "Shared node status/preset display labels and badge class lookup."
     },
     {
       "path": "src/nodes.test.ts",
@@ -328,6 +353,11 @@ governs visual details only.
       "path": "src/outline.ts",
       "kind": "source",
       "purpose": "DOM renderer for Nodes and Edges in the Outline view plus the Node inspector/editor: interfaces, click listener on row elements, row creation/meta, edge type display, selection handling, toolbar actions, staged inspector fields."
+    },
+    {
+      "path": "src/properties.ts",
+      "kind": "source",
+      "purpose": "Parse/format helpers for node and edge JSON property values."
     },
     {
       "path": "src/store-migration-empty.test.ts",

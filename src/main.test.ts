@@ -867,6 +867,96 @@ describe("main bootstrap", () => {
     document.elementFromPoint = originalElementFromPoint;
   });
 
+  it("routes global Ctrl+Z undo/redo when focus is outside the canvas viewport", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+
+    document.getElementById("canvas-new-node")!.click();
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    const outlineToggle = document.getElementById("view-toggle-outline") as HTMLButtonElement;
+    outlineToggle.focus();
+    outlineToggle.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("0 nodes");
+
+    outlineToggle.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+  });
+
+  it("does not steal Ctrl+Z from editable targets outside the canvas", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+    document.getElementById("view-toggle-canvas")!.click();
+    await flush();
+    document.getElementById("canvas-new-node")!.click();
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    const textarea = document.createElement("textarea");
+    document.body.append(textarea);
+    textarea.focus();
+    textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    const editable = document.createElement("div");
+    editable.contentEditable = "true";
+    document.body.append(editable);
+    editable.focus();
+    Object.defineProperty(editable, "isContentEditable", { value: true, configurable: true });
+    editable.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    // Non-shortcut keys are ignored.
+    document.getElementById("view-toggle-outline")!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    // Missing meta key is ignored.
+    document.getElementById("view-toggle-outline")!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "z", bubbles: true, cancelable: true }),
+    );
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    // Already-prevented events are ignored.
+    const prevented = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    prevented.preventDefault();
+    document.getElementById("view-toggle-outline")!.dispatchEvent(prevented);
+    await flush();
+    expect(statusText()).toContain("1 nodes");
+
+    // Document-target dispatch (non-Element target path) still routes undo.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    await flush();
+    expect(statusText()).toContain("0 nodes");
+  });
+
   it("exercises outline edge handler wiring and dismiss/confirm/import guard branches", async () => {
     vi.resetModules();
     document.body.innerHTML = "";

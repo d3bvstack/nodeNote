@@ -12,10 +12,8 @@ export type JsonValue =
   | JsonValue[]
   | { [k: string]: JsonValue };
 
-// NodeStatus matches NodeStatus in spec/contract
 export type NodeStatus = "canon" | "draft" | "conflict";
 
-// Project interface
 export interface Project {
   id: Id;
   name: string;
@@ -23,7 +21,6 @@ export interface Project {
   updatedAt: string; // ISO 8601
 }
 
-// GraphNode interface - matches GraphNode in contract
 export interface GraphNode {
   id: Id;
   projectId: Id;
@@ -34,11 +31,10 @@ export interface GraphNode {
   tags: string[];
   status: NodeStatus;
   bodyMarkdown: string; // may be ""; [[Title]] wiki-link syntax
-  x: number; // persisted canvas position
+  x: number;
   y: number;
 }
 
-// EdgeTypeDef interface
 export interface EdgeTypeDef {
   id: string; // seeded ids are stable, see below
   name: string;
@@ -53,7 +49,6 @@ export interface EdgeAnchor {
   t: number; // 0..1 along side (clamped on read)
 }
 
-// GraphEdge interface - matches GraphEdge in contract
 export interface GraphEdge {
   id: Id;
   projectId: Id;
@@ -68,7 +63,6 @@ export interface GraphEdge {
   // Multiple edges between the same pair (even same type) are legal.
 }
 
-// Seeded edge types - from ctr:graph@v3 (exported as value for runtime use)
 export const SEEDED_EDGE_TYPES: EdgeTypeDef[] = [
   { id: "causes",      name: "causes",      directedByDefault: true,  builtin: true },
   { id: "located-in",  name: "located in",  directedByDefault: true,  builtin: true },
@@ -78,7 +72,6 @@ export const SEEDED_EDGE_TYPES: EdgeTypeDef[] = [
   { id: "mentions",    name: "mentions",    directedByDefault: true,  builtin: true },
 ];
 
-// ProjectGraph interface
 export interface GroupFrame {
   id: Id;
   projectId: Id;
@@ -89,7 +82,6 @@ export interface GroupFrame {
   // A frame is not an Edge and owns no Nodes.
 }
 
-// ProjectGraph interface - matches GraphNode in contract
 export interface ProjectGraph {
   project: Project;
   nodes: GraphNode[];
@@ -98,7 +90,6 @@ export interface ProjectGraph {
   frames: GroupFrame[];
 }
 
-// ProjectExportFile interface
 export interface ProjectExportFile {
   format: "node-graph/project";
   formatVersion: 1;
@@ -106,7 +97,6 @@ export interface ProjectExportFile {
   graph: ProjectGraph; // IDs preserved; round-trip MUST be lossless
 }
 
-// IndexedDB store interface (matches ProjectStore in contract)
 export interface ProjectStore {
   listProjects(): Promise<Project[]>;
   loadProject(id: Id): Promise<ProjectGraph | null>;

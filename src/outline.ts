@@ -1,4 +1,4 @@
-import type { ProjectGraph } from "./contracts";
+import type { GraphEdge, GraphNode, ProjectGraph } from "./contracts";
 import type {
   EdgeCreateFields,
   EdgeEditFields,
@@ -99,6 +99,47 @@ function row(
   return item;
 }
 
+function nodeRow(node: GraphNode, selection: OutlineSelection | null): HTMLLIElement {
+  const preset = node.presetType ?? "No preset";
+  const meta = [
+    badge(preset, presetBadgeClass(preset)),
+    badge(STATUS_LABELS[node.status], `badge-status-${node.status}`),
+    ...node.tags.map((tag) => createEl("span", "outline-tag", tag)),
+  ];
+  return row("node", node.id, node.title, meta, selection?.kind === "node" && selection.id === node.id);
+}
+
+function edgeRow(
+  edge: GraphEdge,
+  titles: ReadonlyMap<string, string>,
+  edgeTypeNames: ReadonlyMap<string, string>,
+  selection: OutlineSelection | null,
+): HTMLLIElement {
+  const source = titles.get(edge.sourceId) ?? edge.sourceId;
+  const target = titles.get(edge.targetId) ?? edge.targetId;
+  const pair = `${source} ${edge.directed ? "→" : "↔"} ${target}`;
+  const meta = [
+    badge(edgeTypeNames.get(edge.typeId) ?? edge.typeId, "badge-edge-type"),
+    badge(edge.directed ? "directed" : "undirected", "badge-edge-direction"),
+  ];
+  return row("edge", edge.id, pair, meta, selection?.kind === "edge" && selection.id === edge.id);
+}
+
+function outlineSection(title: string, emptyText: string, rows: HTMLLIElement[]): HTMLElement {
+  const section = createEl("div", "outline-section");
+  section.append(sectionHeading(title, rows.length));
+  if (rows.length === 0) {
+    section.append(createEl("p", "outline-empty", emptyText));
+    return section;
+  }
+  const list = createEl("ul", "outline-list");
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", title);
+  list.append(...rows);
+  section.append(list);
+  return section;
+}
+
 
 export function createOutlineView(
   onSelect?: (selection: OutlineSelection) => void,
@@ -171,63 +212,16 @@ export function createOutlineView(
         (graph?.edgeTypes ?? []).map((type) => [type.id, type.name]),
       );
 
-      const nodesSection = createEl("div", "outline-section");
-      nodesSection.append(sectionHeading("Nodes", nodes.length));
-      if (nodes.length === 0) {
-        nodesSection.append(createEl("p", "outline-empty", "No Nodes yet"));
-      } else {
-        const list = createEl("ul", "outline-list");
-        list.setAttribute("role", "listbox");
-        list.setAttribute("aria-label", "Nodes");
-        for (const node of nodes) {
-          const preset = node.presetType ?? "No preset";
-          const presetClass = presetBadgeClass(preset);
-          const meta = [
-            badge(preset, presetClass),
-            badge(STATUS_LABELS[node.status], `badge-status-${node.status}`),
-            ...node.tags.map((tag) => createEl("span", "outline-tag", tag)),
-          ];
-          list.append(
-            row(
-              "node",
-              node.id,
-              node.title,
-              meta,
-              selection?.kind === "node" && selection.id === node.id,
-            ),
-          );
-        }
-        nodesSection.append(list);
-      }
-
-      const edgesSection = createEl("div", "outline-section");
-      edgesSection.append(sectionHeading("Edges", edges.length));
-      if (edges.length === 0) {
-        edgesSection.append(createEl("p", "outline-empty", "No Edges yet"));
-      } else {
-        const list = createEl("ul", "outline-list");
-        list.setAttribute("role", "listbox");
-        list.setAttribute("aria-label", "Edges");
-        for (const edge of edges) {
-          const source = titles.get(edge.sourceId) ?? edge.sourceId;
-          const target = titles.get(edge.targetId) ?? edge.targetId;
-          const pair = `${source} ${edge.directed ? "→" : "↔"} ${target}`;
-          const meta = [
-            badge(edgeTypeNames.get(edge.typeId) ?? edge.typeId, "badge-edge-type"),
-            badge(edge.directed ? "directed" : "undirected", "badge-edge-direction"),
-          ];
-          list.append(
-            row(
-              "edge",
-              edge.id,
-              pair,
-              meta,
-              selection?.kind === "edge" && selection.id === edge.id,
-            ),
-          );
-        }
-        edgesSection.append(list);
-      }
+      const nodesSection = outlineSection(
+        "Nodes",
+        "No Nodes yet",
+        nodes.map((node) => nodeRow(node, selection)),
+      );
+      const edgesSection = outlineSection(
+        "Edges",
+        "No Edges yet",
+        edges.map((edge) => edgeRow(edge, titles, edgeTypeNames, selection)),
+      );
 
       if (!hasExternalNodeInspector) {
         nodeInspector.sync(graph, selection?.kind === "node" ? selection.id : null);

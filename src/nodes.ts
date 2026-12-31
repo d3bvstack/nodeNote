@@ -11,8 +11,6 @@ export const NODE_PRESET_TYPES = [
   "note",
 ] as const;
 
-export type NodePresetType = (typeof NODE_PRESET_TYPES)[number];
-
 export const PRESET_SEED_PROPERTIES: Record<string, readonly string[]> = {
   character: ["role", "traits"],
   scene: ["setting", "mood"],
@@ -37,7 +35,7 @@ export function seedPresetProperties(
   return result;
 }
 
-export const DEFAULT_NODE_TITLE = "Untitled Node";
+const DEFAULT_NODE_TITLE = "Untitled Node";
 
 export const MAX_NODE_HISTORY_ENTRIES = 100;
 

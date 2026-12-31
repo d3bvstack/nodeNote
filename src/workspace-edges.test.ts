@@ -455,7 +455,7 @@ describe("workspace Edge operations", () => {
 
     // Symmetric guard: redoing the Edge create is fine (Node restored by
     // redo), but undoing the Edge creation while the Node is gone via a
-    // second removal path is blocked in commitEdgeChange. Restore the
+    // second removal path is blocked in queuedCommitEdgeChange. Restore the
     // Node, delete the Edge through history, remove the Node again via
     // undo, then try to undo the Edge deletion (restores the Edge).
     await ws.redoNodeChange();

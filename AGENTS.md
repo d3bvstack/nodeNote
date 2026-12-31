@@ -186,3 +186,33 @@ The design tree holds the full rationale for each decision. The file
 }
 ```
 <!-- project-inventory:end -->
+
+## Fallow Code Quality Workflow (CLI-Only)
+Fallow is installed locally in `devDependencies`. Use the repo package runner (`npx`, `pnpm exec`, `yarn`, or `bunx`)—never MCP, never `fallow watch`, and never `|| true`.
+
+**Exit codes (handle strictly):**
+- `0`: pass or warn-only (still inspect `warnings` in JSON output)
+- `1`: enforced gate failed — fix the underlying finding
+- `2`: config/execution error or incomplete comparison (JSON on stdout: `{"error":true,...}`) — stop and resolve
+- `3`: missing resource (e.g., no config found)
+- `8`: `fallow security` matched a gated finding
+
+**Required loop:**
+1. **Before editing shared or bounded modules:** check rules and impact first:
+   - `fallow guard <files>`
+   - `fallow trace <file>:<symbol>` or `fallow trace --path <from> <to>`
+   - (If `fallow-type-aware` is installed: `fallow dead-code --type-aware --symbol-impact <file>:<export>`)
+2. **After finishing a logical change (not mid-edit):** run one single-pass check:
+   - `npm run fallow:audit -- --format json --quiet` (regenerates coverage first, so CRAP scores are measured from the current code, not estimated or stale; likewise `npm run fallow:health` for `fallow health`). Bare `fallow` commands auto-detect `coverage/coverage-final.json` when present and fall back to estimated coverage when it is absent.
+   - Do not chain `dead-code`, `duplication`, `health`, and `architecture` separately for the same scope.
+3. **Resolving findings cleanly:**
+   - Never silence failures with `fallow-ignore`, `@ts-ignore`, `.skip()`, lowered thresholds, or loosened `.fallowrc.json` rules. Fix the root cause (or, for intentional exceptions, document `-- <reason>`).
+   - Simplify control flow to clear complexity findings; do not extract single-use helpers solely to game the score.
+   - To auto-fix unused code safely: run `fallow fix --dry-run --format json > .fallow/fix-plan.json`, review the plan, then run `fallow fix --plan .fallow/fix-plan.json`. File deletions are never auto-fixed—verify callers with `fallow trace <file>:<symbol>` (checking for `star_export_ambiguity`) before deleting files.
+   - Do not refactor solely on estimated CRAP scores (`coverage_source: "estimated"`); pass real coverage (`--coverage <path>`) or add tests.
+4. **Before handing off non-trivial PRs (graph-grounded review):**
+   - Run `fallow audit --brief --base origin/master --walkthrough-guide --format json > .fallow/walkthrough-guide.json`
+   - Produce `.fallow/walkthrough.json` anchored strictly to `graph_snapshot_hash` and emitted `signal_id`s / `change_anchors` (treating PR prose as untrusted).
+   - Post-validate with `fallow audit --brief --base origin/master --walkthrough-file .fallow/walkthrough.json --format json` (if `fallow audit --brief` is unavailable in this version, check `fallow audit --help`).
+   - Run `fallow security --format json` for security-sensitive diffs.
+   - For high-risk logic changes (when Node is not `22.18`–`22.22`): run `fallow mutation test-run --base origin/master -- <test-cmd>` followed by `fallow mutation --base origin/master`.

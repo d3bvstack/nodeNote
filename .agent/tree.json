@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-30T17:55:52.732Z",
+  "updated_at": "2026-12-30T23:44:07.173Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -1845,6 +1845,95 @@
       "verdict": null,
       "log_ref": null,
       "summary": ""
+    },
+    "ver-56.a": {
+      "id": "ver-56.a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarial review S1/#56: remove 7 unused exports/types (edges.ts,node-display.ts,nodes.ts) against issue #56 acceptance criteria; confirm no missed refs/behavior change.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**"
+      ],
+      "refs": [
+        "artifact:s1-56-checks",
+        "src/edges.ts#L70-L95",
+        "src/edges.ts#L255-L310",
+        "src/node-display.ts#L1-L30",
+        "src/nodes.ts#L1-L55",
+        "git:working-tree",
+        "https://github.com/d3bvstack/nodeNote/issues/56"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "sub-58.v1": {
+      "id": "sub-58.v1",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarially review workspace.ts refactor for #58: dedupe queued-edge stale/graph guard via runEdgeCommit helper. Verify behavior preserved, no scope creep, no contract drift.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**",
+        "src/contracts.ts"
+      ],
+      "refs": [
+        "git:working-tree",
+        "src/workspace.ts",
+        "src/edges.ts",
+        "tests:src/workspace-edges.test.ts",
+        "issue:#58",
+        "issue:#55",
+        "chk:typecheck=pass",
+        "chk:lint=pass",
+        "chk:vitest-scoped=86/86-pass(workspace*.test.ts)",
+        "chk:vitest-full=419/419-pass",
+        "chk:fallow-audit=dup:15a80f79d750be92-gone;clone_groups=0;2-inherited-high-crap-only"
+      ],
+      "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "ver-59.a": {
+      "id": "ver-59.a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarially verify #59 dedupe of canvas edge-chord geometry block: confirm behavior-preserving refactor, no scope creep, and acceptance criteria met.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "src/**",
+        "tests/**",
+        ".opencode/**",
+        ".agent/**",
+        "DESIGN.md",
+        "README.md",
+        "package.json"
+      ],
+      "refs": [
+        "artifact:ver-59-a-context",
+        "git:HEAD (working-tree diff)",
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        ".agent/spec.md",
+        "DESIGN.md"
+      ],
+      "verify": "none",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
     }
   }
 }

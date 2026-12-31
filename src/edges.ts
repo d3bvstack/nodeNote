@@ -71,15 +71,15 @@ export interface EdgeHistory {
 export const MAX_EDGE_HISTORY_ENTRIES = 100;
 
 
-export function cloneEdges(edges: readonly GraphEdge[]): GraphEdge[] {
+function cloneEdges(edges: readonly GraphEdge[]): GraphEdge[] {
   return cloneJson([...edges]);
 }
 
-export function cloneEdgeTypes(types: readonly EdgeTypeDef[]): EdgeTypeDef[] {
+function cloneEdgeTypes(types: readonly EdgeTypeDef[]): EdgeTypeDef[] {
   return cloneJson([...types]);
 }
 
-export function cloneEdgeSlice(slice: EdgeSlice): EdgeSlice {
+function cloneEdgeSlice(slice: EdgeSlice): EdgeSlice {
   return { edges: cloneEdges(slice.edges), edgeTypes: cloneEdgeTypes(slice.edgeTypes) };
 }
 
@@ -257,7 +257,7 @@ export function reverseEdge(edge: GraphEdge): GraphEdge {
   return next;
 }
 
-export function slugifyEdgeTypeName(name: string): string {
+function slugifyEdgeTypeName(name: string): string {
   return name
     .normalize("NFC")
     .trim()
@@ -307,8 +307,6 @@ export function createEdgeType(
     if (options.id !== undefined) {
       throw new Error(`Edge type already exists: ${id}`);
     }
-    // Slug collisions from punctuation-only differences (e.g. "Causes!!")
-    // fall back to a UUID; exact name collisions are rejected above.
     id = crypto.randomUUID();
   }
   return { id, name, directedByDefault: fields.directedByDefault, builtin: false };
@@ -328,8 +326,6 @@ export function applyEdgeTypeEdit(
   }
   const name = normalizeTypeName(fields.name);
   assertEdgeTypeNameAvailable(graph, name, typeId);
-  // The id never changes on rename, so existing Edges keep resolving.
-  // Changing directedByDefault does not retro-change existing Edges.
   return {
     ...existing,
     name,

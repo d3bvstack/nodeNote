@@ -485,7 +485,7 @@ describe("Node inspector", () => {
     );
   });
 
-  it("prunes a cleared loaded seed property on preset switch via heuristic", () => {
+  it("tags a loaded filled seed-named property as manual and keeps it when cleared on preset switch", () => {
     const inspector = createNodeInspector();
     const graph = makeGraph();
     const g: ProjectGraph = {
@@ -502,9 +502,9 @@ describe("Node inspector", () => {
       inspector.element.querySelectorAll<HTMLElement>(".property-row"),
     ).find((row) => row.querySelector<HTMLInputElement>(".property-key")?.value === "role");
     expect(roleRow).toBeTruthy();
-    expect(roleRow?.dataset.seededBy).toBeUndefined();
+    expect(roleRow?.dataset.seededBy).toBe("manual");
 
-    // Clear the value to make it look like an empty auto-seed, then switch preset.
+    // Clear the value, then switch preset: a manual row is never pruned as an auto-seed.
     const roleValue = roleRow!.querySelector<HTMLInputElement>(".property-value")!;
     roleValue.value = "";
     roleValue.dispatchEvent(new Event("input", { bubbles: true }));
@@ -516,7 +516,7 @@ describe("Node inspector", () => {
     const keys = Array.from(
       inspector.element.querySelectorAll<HTMLInputElement>(".property-key"),
     ).map((i) => i.value);
-    expect(keys).not.toContain("role");
+    expect(keys).toContain("role");
     expect(keys).toContain("age");
     expect(keys).toContain("region");
   });
@@ -627,13 +627,20 @@ describe("Node inspector", () => {
     inspector.sync(graph, "n1"); // character preset
 
     // Make an existing row look auto-seeded by "location" while old preset is "character".
+    // Its key is a character seed and its value is empty, so only the
+    // mismatched seededBy tag keeps it from being pruned as a character seed.
     const row = inspector.element.querySelector<HTMLElement>(".property-row")!;
+    row.querySelector<HTMLInputElement>(".property-key")!.value = "role";
+    row.querySelector<HTMLInputElement>(".property-value")!.value = "";
     row.dataset.seededBy = "location";
 
     const presetSelect = inspector.element.querySelector<HTMLSelectElement>("#node-preset")!;
     presetSelect.value = "event";
     presetSelect.dispatchEvent(new Event("change", { bubbles: true }));
-    // No crash; the mismatched seededBy branch was evaluated.
-    expect(inspector.element.querySelectorAll(".property-row").length).toBeGreaterThan(0);
+    const keys = Array.from(
+      inspector.element.querySelectorAll<HTMLInputElement>(".property-key"),
+    ).map((i) => i.value);
+    expect(keys).toContain("role");
+    expect(row.dataset.seededBy).toBe("location");
   });
 });

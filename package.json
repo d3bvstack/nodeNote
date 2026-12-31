@@ -11,7 +11,12 @@
     "lint": "eslint \"**/*.{ts,tsx}\" --ignore-pattern dist --ignore-pattern .opencode --ignore-pattern coverage",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "fallow": "fallow",
+    "fallow:health": "vitest run --coverage && fallow health",
+    "fallow:audit": "vitest run --coverage && fallow audit",
+    "fallow:fix:plan": "fallow fix --dry-run --format json > .fallow/fix-plan.json",
+    "fallow:security": "fallow security"
   },
   "dependencies": {
     "idb": "^8.0.4"
@@ -23,6 +28,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-import-x": "^4.20.4",
     "fake-indexeddb": "^6.2.9",
+    "fallow": "^4.1.0",
     "globals": "^17.15.1",
     "happy-dom": "^21.0.4",
     "typescript": "^5.9.3",

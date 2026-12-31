@@ -365,12 +365,63 @@ export function canRedoSpatialHistory(history: SpatialHistory): boolean {
   return canRedoHistory(history);
 }
 
+function movedSpatialEntityKey(
+  label: string,
+  before: SpatialSlice,
+  after: SpatialSlice,
+): string | null {
+  if (label !== "Move node" && label !== "Move frame") return null;
+  if (before.frames.length !== after.frames.length || before.nodes.length !== after.nodes.length) {
+    return null;
+  }
+
+  const changedFrameIds: string[] = [];
+  for (let i = 0; i < before.frames.length; i += 1) {
+    const b = before.frames[i];
+    const a = after.frames[i];
+    if (!b || !a || b.id !== a.id) return null;
+    if (b.x !== a.x || b.y !== a.y || b.width !== a.width || b.height !== a.height || b.name !== a.name) {
+      changedFrameIds.push(a.id);
+    }
+  }
+
+  const changedNodeIds: string[] = [];
+  for (let i = 0; i < before.nodes.length; i += 1) {
+    const b = before.nodes[i];
+    const a = after.nodes[i];
+    if (!b || !a || b.id !== a.id) return null;
+    if (b.x !== a.x || b.y !== a.y) changedNodeIds.push(a.id);
+  }
+
+  if (label === "Move node") {
+    return changedFrameIds.length === 0 && changedNodeIds.length === 1
+      ? `node:${changedNodeIds[0]}`
+      : null;
+  }
+
+  return changedFrameIds.length === 1 ? `frame:${changedFrameIds[0]}` : null;
+}
+
 export function pushSpatialHistory(
   history: SpatialHistory,
   label: string,
   before: SpatialSlice,
   after: SpatialSlice,
 ): SpatialHistory {
+  const key = movedSpatialEntityKey(label, before, after);
+  const last = history.past[history.past.length - 1];
+  if (key && last && last.label === label) {
+    const lastKey = movedSpatialEntityKey(last.label, last.before, last.after);
+    if (lastKey === key) {
+      const past = history.past.slice();
+      past[past.length - 1] = {
+        label,
+        before: last.before,
+        after: cloneSpatialSlice(after),
+      };
+      return { past, future: [] };
+    }
+  }
   return pushHistory(
     history,
     label,

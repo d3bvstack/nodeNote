@@ -66,8 +66,6 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
   customPresetInput.type = "text";
   customPresetInput.placeholder = "Custom preset label";
 
-  // Latest preset choice wins: changing one control clears the other so a
-  // stale value in the untouched control cannot override the author's pick.
   presetSelect.addEventListener("change", () => {
     customPresetInput.value = "";
     seedRowsForPreset(presetSelect.value || null);
@@ -75,8 +73,6 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
   customPresetInput.addEventListener("input", () => {
     presetSelect.value = "";
     const typed = customPresetInput.value.trim() || null;
-    // Only react live when the typed value is a known seeded preset or cleared;
-    // arbitrary partial typing should not prune existing auto-seeded rows.
     if (typed === null || Object.hasOwn(PRESET_SEED_PROPERTIES, typed)) {
       seedRowsForPreset(typed);
     }
@@ -158,7 +154,7 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
     })();
   }
 
-  function appendPropertyRow(key: string, value: string, seededBy: string | null = null): void {
+  function appendPropertyRow(key: string, value: string, seededBy: string): void {
     const keyInput = createEl("input", "node-input property-key");
     keyInput.type = "text";
     keyInput.value = key;
@@ -174,7 +170,7 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
       markInspectorDirty();
     });
     const propertyRow = createEl("div", "property-row");
-    if (seededBy) propertyRow.dataset.seededBy = seededBy;
+    propertyRow.dataset.seededBy = seededBy;
     propertyRow.append(keyInput, valueInput, removeButton);
     propertiesRows.append(propertyRow);
   }
@@ -188,32 +184,29 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
     return PRESET_SEED_PROPERTIES[presetType] ?? [];
   }
 
-  // A row counts as auto-seeded for `preset` when it was seeded by that
-  // preset, or (legacy loaded rows without a tag) its key is one of the
-  // preset's seed keys. Manual rows are never auto-seeded.
-  function wasAutoSeededForPreset(
-    key: string,
-    seededBy: string | undefined,
-    preset: string | null,
-    presetSeeds: ReadonlySet<string>,
-  ): boolean {
-    if (seededBy === "manual") return false;
-    if (seededBy) return seededBy === preset;
-    return preset !== null && presetSeeds.has(key);
+  type SeedProvenance =
+    | { kind: "seed"; preset: string }
+    | { kind: "manual" }
+    | { kind: "none" };
+
+  function parseSeedProvenance(raw: string | undefined): SeedProvenance {
+    if (raw === "manual") return { kind: "manual" };
+    if (raw) return { kind: "seed", preset: raw };
+    return { kind: "none" };
   }
 
   function pruneAutoSeededRows(oldPreset: string | null, newPreset: string | null): void {
-    const oldSeeds = new Set(currentSeedKeys(oldPreset));
     const newSeeds = new Set(currentSeedKeys(newPreset));
     let removed = false;
     for (const row of Array.from(propertiesRows.querySelectorAll<HTMLElement>(".property-row"))) {
       const key = row.querySelector<HTMLInputElement>(".property-key")?.value.trim() ?? "";
       const value = row.querySelector<HTMLInputElement>(".property-value")?.value ?? "";
-      const seededBy = row.dataset.seededBy;
+      const provenance = parseSeedProvenance(row.dataset.seededBy);
       const isPrunableEmptyAutoSeed =
         value === "" &&
         !newSeeds.has(key) &&
-        wasAutoSeededForPreset(key, seededBy, oldPreset, oldSeeds);
+        provenance.kind === "seed" &&
+        provenance.preset === oldPreset;
       if (isPrunableEmptyAutoSeed) {
         row.remove();
         removed = true;
@@ -315,7 +308,10 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
     const seeds = new Set(currentSeedKeys(node.presetType));
     for (const [key, value] of Object.entries(node.properties)) {
       const formatted = formatPropertyValue(value);
-      const seededBy = seeds.has(key) && formatted === "" ? node.presetType : null;
+      const seededBy =
+        seeds.has(key) && formatted === "" && node.presetType !== null
+          ? node.presetType
+          : "manual";
       appendPropertyRow(key, formatted, seededBy);
     }
     bodyInput.value = node.bodyMarkdown;
@@ -350,9 +346,10 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
 
   wikiConfirmSave.addEventListener("click", () => {
     const pending = wikiConfirmation;
-    if (!pending) return;
-    // If the form changed since confirmation, markInspectorDirty() already
-    // dismissed the confirmation; this handler only runs for the live one.
+    if (!pending || pending.editSeq !== inspectorEditSeq) {
+      dismissWikiConfirmation();
+      return;
+    }
     dismissWikiConfirmation();
     saveNodeFields(pending.nodeId, pending.fields, pending.titles);
   });
@@ -366,8 +363,6 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
       wikiConfirmation.nodeId === nodeId &&
       wikiConfirmation.editSeq === inspectorEditSeq
     ) {
-      // Confirmation is already pending for these exact fields; only the
-      // explicit confirm button may call onSaveNode.
       return;
     }
     const unresolved = unresolvedWikiLinkTitles(fields.bodyMarkdown);

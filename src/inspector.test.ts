@@ -485,7 +485,7 @@ describe("Node inspector", () => {
     );
   });
 
-  it("prunes a cleared loaded seed property on preset switch via heuristic", () => {
+  it("tags a loaded filled seed-named property as manual and keeps it when cleared on preset switch", () => {
     const inspector = createNodeInspector();
     const graph = makeGraph();
     const g: ProjectGraph = {
@@ -502,9 +502,9 @@ describe("Node inspector", () => {
       inspector.element.querySelectorAll<HTMLElement>(".property-row"),
     ).find((row) => row.querySelector<HTMLInputElement>(".property-key")?.value === "role");
     expect(roleRow).toBeTruthy();
-    expect(roleRow?.dataset.seededBy).toBeUndefined();
+    expect(roleRow?.dataset.seededBy).toBe("manual");
 
-    // Clear the value to make it look like an empty auto-seed, then switch preset.
+    // Clear the value, then switch preset: a manual row is never pruned as an auto-seed.
     const roleValue = roleRow!.querySelector<HTMLInputElement>(".property-value")!;
     roleValue.value = "";
     roleValue.dispatchEvent(new Event("input", { bubbles: true }));
@@ -516,7 +516,7 @@ describe("Node inspector", () => {
     const keys = Array.from(
       inspector.element.querySelectorAll<HTMLInputElement>(".property-key"),
     ).map((i) => i.value);
-    expect(keys).not.toContain("role");
+    expect(keys).toContain("role");
     expect(keys).toContain("age");
     expect(keys).toContain("region");
   });

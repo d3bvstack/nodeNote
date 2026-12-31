@@ -2093,6 +2093,31 @@ describe("createCanvasView connect guards and focus", () => {
     expect(onCreateEdge2).not.toHaveBeenCalled();
   });
 
+  it("completeConnect claims target synchronously so rapid Enter cannot double-submit", async () => {
+    let resolveCreate: (id: string) => void = () => undefined;
+    const onCreateEdge = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    const view = createCanvasView({ onCreateEdge });
+    document.body.append(view.element);
+    view.render(makeGraph(), { kind: "node", id: "n1" });
+    stubRect(view);
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(keyboardEvent("c"));
+    viewport(view).dispatchEvent(keyboardEvent("Enter"));
+    viewport(view).dispatchEvent(keyboardEvent("Enter"));
+
+    expect(onCreateEdge).toHaveBeenCalledTimes(1);
+
+    resolveCreate("e-new");
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
   it("render cancels connect when source node is removed and clears missing target", () => {
     const view = createCanvasView();
     document.body.append(view.element);

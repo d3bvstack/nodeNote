@@ -175,12 +175,21 @@ function quadPath(
   return `M ${start.x} ${start.y} Q ${c.x} ${c.y} ${end.x} ${end.y}`;
 }
 
+function loopGeometry(
+  box: CardBox,
+  offset: number,
+): { rightX: number; midY: number; size: number; gap: number } {
+  return {
+    rightX: box.x + box.width,
+    midY: box.y + box.height / 2,
+    size: LOOP_SIZE + Math.abs(offset),
+    gap: LOOP_GAP + Math.max(0, offset),
+  };
+}
+
 function loopPath(box: CardBox, offset: number): string {
-  const x = box.x + box.width;
-  const y = box.y + box.height / 2;
-  const s = LOOP_SIZE + Math.abs(offset);
-  const g = LOOP_GAP + Math.max(0, offset);
-  return `M ${x} ${y - g / 2} C ${x + s} ${y - g - s / 2} ${x + s} ${y + g + s / 2} ${x} ${y + g / 2}`;
+  const { rightX, midY, size, gap } = loopGeometry(box, offset);
+  return `M ${rightX} ${midY - gap / 2} C ${rightX + size} ${midY - gap - size / 2} ${rightX + size} ${midY + gap + size / 2} ${rightX} ${midY + gap / 2}`;
 }
 
 function quadControlPoint(
@@ -201,7 +210,6 @@ function labelPoint(
   offset: number,
 ): { x: number; y: number } {
   const c = quadControlPoint(start, end, offset);
-  // quadratic bezier point at t=0.5 is (s + 2c + e)/4
   return {
     x: (start.x + 2 * c.x + end.x) / 4,
     y: (start.y + 2 * c.y + end.y) / 4,
@@ -244,7 +252,6 @@ function nearestAnchor(box: CardBox, point: { x: number; y: number }): EdgeAncho
   for (const c of candidates) {
     if (c.dist < best.dist) best = c;
   }
-  // Clamp t to keep anchor on the visible border segment.
   return { side: best.side, t: clamp01(best.t) };
 }
 
@@ -263,26 +270,23 @@ function bendFromPoint(
   point: { x: number; y: number },
 ): number {
   const { nx, ny, mx, my } = edgeChordGeometry(start, end);
-  // control point C = midpoint + n*offset; bezier(0.5) B = (s + 2C + e)/4 = midpoint + n*offset/2
-  // => offset = 2 * dot(B - midpoint, n)
   return 2 * ((point.x - mx) * nx + (point.y - my) * ny);
 }
 
 function loopBendFromPoint(box: CardBox, point: { x: number; y: number }): number {
-  // loopPath uses s = LOOP_SIZE + abs(offset), g = LOOP_GAP + max(0, offset)
-  // Handle is placed roughly at the loop apex; use x distance from right edge as main signal.
-  const baseX = box.x + box.width + LOOP_SIZE;
-  const baseY = box.y + box.height / 2;
+  const base = loopGeometry(box, 0);
+  const baseX = base.rightX + base.size;
+  const baseY = base.midY;
   const dx = point.x - baseX;
   const dy = point.y - baseY;
-  // prefer horizontal pull; include vertical as a small signed tweak
   return dx + dy * 0.2;
 }
 
 function loopLabelPoint(box: CardBox, offset: number): { x: number; y: number } {
+  const { rightX, midY, size } = loopGeometry(box, offset);
   return {
-    x: box.x + box.width + LOOP_SIZE + Math.abs(offset),
-    y: box.y + box.height / 2 + offset * 0.2,
+    x: rightX + size,
+    y: midY + offset * 0.2,
   };
 }
 
@@ -311,11 +315,10 @@ function bendHandlePoint(
   bend: number,
 ): { x: number; y: number } {
   if (edge.sourceId === edge.targetId) {
-    const s = LOOP_SIZE + Math.abs(bend);
-    const g = LOOP_GAP + Math.max(0, bend);
+    const { rightX, midY, size, gap } = loopGeometry(sourceBox, bend);
     return {
-      x: sourceBox.x + sourceBox.width + s * 0.85,
-      y: sourceBox.y + sourceBox.height / 2 - g * 0.1,
+      x: rightX + size * 0.85,
+      y: midY - gap * 0.1,
     };
   }
   const c = quadControlPoint(sourcePoint, targetPoint, bend);
@@ -481,7 +484,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     try {
       viewportWithCapture.setPointerCapture(event.pointerId);
     } catch {
-      // Pointer capture is a progressive enhancement; dragging still works without it.
+      void 0;
     }
   }
 
@@ -492,7 +495,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       if (vp.hasPointerCapture?.(pointerId) === false) return;
       vp.releasePointerCapture?.(pointerId);
     } catch {
-      // ignore
+      void 0;
     }
   }
 
@@ -658,24 +661,31 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     preview.setAttribute("d", d);
   }
 
-  async function completeConnect(targetId: string): Promise<void> {
+  function claimConnectTarget(
+    targetId: string,
+  ): { sourceId: string; targetId: string; typeId: string } | null {
     const sourceId = connectSourceId;
-    if (!sourceId) return;
-    if (targetId === sourceId) return;
+    if (!sourceId) return null;
+    if (targetId === sourceId) return null;
     const graph = lastGraph;
-    if (!graph) return;
+    if (!graph) return null;
     const defaultTypeId = graph.edgeTypes[0]?.id;
     if (!defaultTypeId) {
       cancelConnect();
-      return;
+      return null;
     }
-    // Clear connect state before awaiting to prevent double-submit on rapid Enter.
     cancelConnect();
+    return { sourceId, targetId, typeId: defaultTypeId };
+  }
+
+  async function completeConnect(targetId: string): Promise<void> {
+    const claim = claimConnectTarget(targetId);
+    if (!claim) return;
     try {
       const result = handlers?.onCreateEdge?.({
-        sourceId,
-        targetId,
-        typeId: defaultTypeId,
+        sourceId: claim.sourceId,
+        targetId: claim.targetId,
+        typeId: claim.typeId,
       });
       const createdId = await Promise.resolve(result);
       if (typeof createdId === "string" && createdId) {
@@ -684,7 +694,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         queueMicrotask(() => moveFocusToEdge(createdId));
       }
     } catch {
-      // create handler reported error; connect already cancelled
+      void 0;
     }
   }
 
@@ -735,7 +745,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     label.setAttribute("y", String(y));
     label.setAttribute("text-anchor", "middle");
     label.setAttribute("dominant-baseline", "middle");
-    // Approximate label box; happy-dom has no real text metrics.
     const padX = 6;
     const padY = 3;
     const width = Math.max(24, text.length * 6.2 + padX * 2);
@@ -994,7 +1003,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
           queueMicrotask(() => moveFocusToEdge(createdId));
         }
       } catch {
-        // ignore
+        void 0;
       }
     })();
   }
@@ -1004,7 +1013,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     const target = event.target;
     const { x, y } = clientPosition(event);
 
-    // Space-pan takes precedence.
     if (spaceHeld) {
       event.preventDefault();
       capturePointer(event);
@@ -1015,7 +1023,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       return;
     }
 
-    // Edge handle drag (bend / anchor).
     const handleEl =
       target instanceof Element
         ? target.closest<SVGCircleElement>(".canvas-edge-handle")
@@ -1050,7 +1057,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         event.stopPropagation();
         capturePointer(event);
         beginConnectDrag(nodeId, typeof event.pointerId === "number" ? event.pointerId : null, x, y);
-        // Arm as click fallback immediately; drag may upgrade it.
         connectClickArmed = true;
         updateConnectStatus();
         return;
@@ -1083,7 +1089,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
           void completeConnect(nodeId);
           return;
         }
-        // Connect drag finished over target handled on pointerup; ignore extra down.
         cancelConnect();
       }
 
@@ -1104,7 +1109,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       return;
     }
 
-    // Background
     if (connectSourceId && connectClickArmed && !connectDrag) {
       cancelConnect();
     }
@@ -1441,7 +1445,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         }
         return;
       }
-      // Allow other keys like Ctrl+Z to fall through.
     }
 
     const undoDomain: "node" | "edge" =
@@ -1583,7 +1586,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         setConnectStatus("");
         return;
       }
-      // activating cancels keyboard/connect drag mode to avoid mixed states
       connectSourceId = null;
       connectClickArmed = false;
       connectDrag = null;
@@ -1676,7 +1678,6 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
       world.replaceChildren(...children);
 
-      // Re-apply connect highlight after DOM replacement.
       if (connectSourceId && connectTargetId) {
         const targetCard = findCard(connectTargetId);
         if (targetCard) targetCard.classList.add("canvas-node-card-connect-target");
@@ -1684,27 +1685,31 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
       applyViewTransform();
 
-      if (selection?.kind === "edge") {
-        const restoredEdge = findEdgeGroup(focusedEdgeId ?? selection.id);
-        if (restoredEdge) {
-          restoredEdge.focus();
-          return;
+      function restoreFocusAfterRender(): boolean {
+        if (selection?.kind === "edge") {
+          const restoredEdge = findEdgeGroup(focusedEdgeId ?? selection.id);
+          if (restoredEdge) {
+            restoredEdge.focus();
+            return true;
+          }
         }
+
+        if (focusedNodeId !== null) {
+          const restoredNode =
+            findCard(focusedNodeId) ??
+            (selectedNodeId ? findCard(selectedNodeId) : null) ??
+            cards[0] ??
+            null;
+          if (restoredNode) {
+            restoredNode.focus();
+            return true;
+          }
+        }
+
+        return false;
       }
 
-      if (focusedNodeId !== null) {
-        const restoredNode =
-          findCard(focusedNodeId) ??
-          (selectedNodeId ? findCard(selectedNodeId) : null) ??
-          cards[0] ??
-          null;
-        if (restoredNode) {
-          restoredNode.focus();
-          return;
-        }
-      }
-
-      // When an edge is selected but nothing was focused, do not steal focus unexpectedly.
+      restoreFocusAfterRender();
     },
   };
 }

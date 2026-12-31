@@ -306,29 +306,48 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
     editEdgeTypeDirectedInput.checked = type?.directedByDefault ?? false;
   }
 
-  function loadEdgeFields(edge: GraphEdge | null, sourceNode: GraphNode | null): void {
-    edgePropertiesRows.replaceChildren();
+  function setEdgeFieldValues(
+    sourceId: string,
+    targetId: string,
+    typeId: string,
+    directed: boolean,
+  ): void {
+    edgeSourceSelect.value = sourceId;
+    edgeTargetSelect.value = targetId;
+    edgeTypeSelect.value = typeId;
+    edgeDirectedInput.checked = directed;
+  }
+
+  function rememberLoadedGeometry(edge: GraphEdge | null): void {
     loadedSourceAnchor = edge?.sourceAnchor ? { ...edge.sourceAnchor } : undefined;
     loadedTargetAnchor = edge?.targetAnchor ? { ...edge.targetAnchor } : undefined;
     loadedBend = edge?.bend;
+  }
+
+  function loadExistingEdgeFields(edge: GraphEdge): void {
+    setEdgeFieldValues(edge.sourceId, edge.targetId, edge.typeId, edge.directed);
+    reverseEdgeButton.disabled = !edge.directed || edge.sourceId === edge.targetId;
+    for (const [key, value] of Object.entries(edge.properties)) {
+      appendEdgePropertyRow(key, formatPropertyValue(value));
+    }
+  }
+
+  function loadEdgeFields(edge: GraphEdge | null, sourceNode: GraphNode | null): void {
+    edgePropertiesRows.replaceChildren();
+    rememberLoadedGeometry(edge);
     if (edge) {
-      edgeSourceSelect.value = edge.sourceId;
-      edgeTargetSelect.value = edge.targetId;
-      edgeTypeSelect.value = edge.typeId;
-      edgeDirectedInput.checked = edge.directed;
-      reverseEdgeButton.disabled = !edge.directed || edge.sourceId === edge.targetId;
-      for (const [key, value] of Object.entries(edge.properties)) {
-        appendEdgePropertyRow(key, formatPropertyValue(value));
-      }
+      loadExistingEdgeFields(edge);
       return;
     }
     const sourceId = sourceNode?.id ?? currentEdgeNodes[0]?.id ?? "";
     const other = currentEdgeNodes.find((node) => node.id !== sourceId);
-    edgeSourceSelect.value = sourceId;
-    edgeTargetSelect.value = other?.id ?? sourceId;
     const firstType = currentEdgeTypes[0];
-    edgeTypeSelect.value = firstType?.id ?? "";
-    edgeDirectedInput.checked = firstType?.directedByDefault ?? false;
+    setEdgeFieldValues(
+      sourceId,
+      other?.id ?? sourceId,
+      firstType?.id ?? "",
+      firstType?.directedByDefault ?? false,
+    );
   }
 
   function collectEdgeFields(): EdgeEditFields {
@@ -386,6 +405,38 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
     void handlers?.onReverseEdge?.(edgeInspectorEdgeId);
   });
 
+  function findSelectedEdgeAndNode(
+    graph: ProjectGraph | null,
+    selection: EdgeInspectorSelection | null,
+  ): { edge: GraphEdge | null; node: GraphNode | null } {
+    return {
+      edge:
+        selection?.kind === "edge"
+          ? (graph?.edges.find((candidate) => candidate.id === selection.id) ?? null)
+          : null,
+      node:
+        selection?.kind === "node"
+          ? (graph?.nodes.find((candidate) => candidate.id === selection.id) ?? null)
+          : null,
+    };
+  }
+
+  function hideEdgeInspector(): void {
+    edgeInspector.hidden = true;
+    edgeInspectorKey = null;
+    edgeInspectorEdgeId = null;
+    edgeDirty = false;
+  }
+
+  function syncEdgeActionButtons(edge: GraphEdge | null): void {
+    createEdgeButton.hidden = edge !== null;
+    saveEdgeButton.hidden = edge === null;
+    deleteEdgeButton.hidden = edge === null;
+    reverseEdgeButton.hidden = edge === null;
+    undoEdgeButton.disabled = !edgeCanUndo || !handlers?.onUndoEdge;
+    redoEdgeButton.disabled = !edgeCanRedo || !handlers?.onRedoEdge;
+  }
+
   function sync(
     graph: ProjectGraph | null,
     selection: EdgeInspectorSelection | null,
@@ -395,19 +446,9 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
     edgeCanRedo = options?.canRedoEdges ?? false;
     currentEdgeNodes = graph?.nodes ?? [];
     currentEdgeTypes = graph?.edgeTypes ?? [];
-    const edge =
-      selection?.kind === "edge"
-        ? (graph?.edges.find((candidate) => candidate.id === selection.id) ?? null)
-        : null;
-    const node =
-      selection?.kind === "node"
-        ? (graph?.nodes.find((candidate) => candidate.id === selection.id) ?? null)
-        : null;
+    const { edge, node } = findSelectedEdgeAndNode(graph, selection);
     if (!graph || (!edge && !node)) {
-      edgeInspector.hidden = true;
-      edgeInspectorKey = null;
-      edgeInspectorEdgeId = null;
-      edgeDirty = false;
+      hideEdgeInspector();
       return;
     }
     edgeInspector.hidden = false;
@@ -419,12 +460,7 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
     }
     edgeInspectorKey = key;
     edgeInspectorEdgeId = edge?.id ?? null;
-    createEdgeButton.hidden = edge !== null;
-    saveEdgeButton.hidden = edge === null;
-    deleteEdgeButton.hidden = edge === null;
-    reverseEdgeButton.hidden = edge === null;
-    undoEdgeButton.disabled = !edgeCanUndo || !handlers?.onUndoEdge;
-    redoEdgeButton.disabled = !edgeCanRedo || !handlers?.onRedoEdge;
+    syncEdgeActionButtons(edge);
   }
 
   return { element: edgeInspector, sync };

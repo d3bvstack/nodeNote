@@ -962,6 +962,122 @@ describe("createCanvasView edges", () => {
     expect(onDeleteEdge).toHaveBeenCalledTimes(2);
   });
 
+  it("nudges and resets selected edge routing with keyboard (Alt+Arrow / Alt+0)", () => {
+    const onUpdateEdge = vi.fn();
+    const graph = makeEdgeGraph();
+    graph.edges[0] = {
+      ...graph.edges[0],
+      bend: 20,
+      sourceAnchor: { side: "right", t: 0.5 },
+    };
+    const view = createCanvasView({ onUpdateEdge });
+    view.render(graph, { kind: "edge", id: "e1" });
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(onUpdateEdge).toHaveBeenCalledTimes(1);
+    expect(onUpdateEdge.mock.calls[0]?.[0]).toBe("e1");
+    expect(onUpdateEdge.mock.calls[0]?.[1]).toMatchObject({
+      bend: 30,
+      sourceAnchor: { side: "right", t: 0.5 },
+    });
+
+    onUpdateEdge.mockClear();
+    viewport(view).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "0", altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(onUpdateEdge).toHaveBeenCalledTimes(1);
+    expect(onUpdateEdge.mock.calls[0]?.[1].bend).toBeUndefined();
+    expect(onUpdateEdge.mock.calls[0]?.[1].sourceAnchor).toBeUndefined();
+    expect(onUpdateEdge.mock.calls[0]?.[1].targetAnchor).toBeUndefined();
+
+    // No-op when routing is already auto.
+    onUpdateEdge.mockClear();
+    view.render(makeEdgeGraph(), { kind: "edge", id: "e1" });
+    viewport(view).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "0", altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(onUpdateEdge).not.toHaveBeenCalled();
+  });
+
+  it("nudges focused edge routing with Alt+Arrow from edge group focus", () => {
+    const onUpdateEdge = vi.fn();
+    const graph = makeEdgeGraph();
+    graph.edges[0] = { ...graph.edges[0], bend: 10 };
+    const view = createCanvasView({ onUpdateEdge });
+    view.render(graph, { kind: "edge", id: "e1" });
+
+    const group = edgeGroups(view)[0];
+    group.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true, cancelable: true }));
+    group.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, shiftKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(onUpdateEdge).toHaveBeenCalledTimes(1);
+    expect(onUpdateEdge.mock.calls[0]?.[1]).toMatchObject({ bend: -30 });
+  });
+
+  it("ignores Alt+Arrow edge bend nudge for loop edges", () => {
+    const onUpdateEdge = vi.fn();
+    const graph = makeEdgeGraph();
+    graph.edges = [{ ...graph.edges[0], sourceId: "n1", targetId: "n1", bend: 10 }];
+    const view = createCanvasView({ onUpdateEdge });
+    view.render(graph, { kind: "edge", id: "e1" });
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(onUpdateEdge).not.toHaveBeenCalled();
+  });
+
+  it("cycles edge anchors with keyboard ([ / ]) without pointer drag", () => {
+    const onUpdateEdge = vi.fn();
+    const graph = makeEdgeGraph();
+    const view = createCanvasView({ onUpdateEdge });
+    view.render(graph, { kind: "edge", id: "e1" });
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "[", bubbles: true, cancelable: true }));
+    expect(onUpdateEdge).toHaveBeenCalledTimes(1);
+    expect(onUpdateEdge.mock.calls[0]?.[1]).toMatchObject({
+      sourceAnchor: { side: "top", t: 0.5 },
+    });
+    expect(onUpdateEdge.mock.calls[0]?.[1].targetAnchor).toBeUndefined();
+
+    view.render(
+      { ...graph, edges: [{ ...graph.edges[0], sourceAnchor: { side: "top", t: 0.5 } }] },
+      { kind: "edge", id: "e1" },
+    );
+    onUpdateEdge.mockClear();
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "]", bubbles: true, cancelable: true }));
+    expect(onUpdateEdge).toHaveBeenCalledTimes(1);
+    expect(onUpdateEdge.mock.calls[0]?.[1]).toMatchObject({
+      sourceAnchor: { side: "top", t: 0.5 },
+      targetAnchor: { side: "top", t: 0.5 },
+    });
+  });
+
+  it("resets edge routing from focused edge group and ignores missing edges", () => {
+    const onUpdateEdge = vi.fn();
+    const graph = makeEdgeGraph();
+    graph.edges[0] = { ...graph.edges[0], bend: 15 };
+    const view = createCanvasView({ onUpdateEdge });
+    view.render(graph, { kind: "edge", id: "e1" });
+
+    const group = edgeGroups(view)[0];
+    group.dispatchEvent(new KeyboardEvent("keydown", { key: "0", altKey: true, bubbles: true, cancelable: true }));
+    expect(onUpdateEdge).toHaveBeenCalledTimes(1);
+    expect(onUpdateEdge.mock.calls[0]?.[1].bend).toBeUndefined();
+
+    onUpdateEdge.mockClear();
+    view.render(makeEdgeGraph(), { kind: "edge", id: "missing" });
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true, cancelable: true }));
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "0", altKey: true, bubbles: true, cancelable: true }));
+    expect(onUpdateEdge).not.toHaveBeenCalled();
+  });
+
   it("routes undo/redo keyboard to edge handlers when edge selected, node handlers otherwise", () => {
     const handlers: CanvasHandlers = {
       onUndoNode: vi.fn(),

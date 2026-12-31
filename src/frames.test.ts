@@ -9,11 +9,13 @@ import {
   applyFrameResize,
   autoLayoutGraph,
   createGroupFrame,
+  createSpatialHistory,
   frameNestsWithAny,
   isNodeInsideFrame,
   moveFrameWithNodes,
   nodeCenter,
   nodesInsideFrame,
+  pushSpatialHistory,
 } from "./frames";
 
 function makeNode(overrides: Partial<GraphNode> = {}): GraphNode {
@@ -266,5 +268,195 @@ describe("frames domain", () => {
     expect(frameNestsWithAny(inner, [outer], inner.id)).toBe(true);
     expect(frameNestsWithAny(outer, [inner], outer.id)).toBe(true);
     expect(frameNestsWithAny(sibling, [outer], sibling.id)).toBe(false);
+  });
+
+  it("coalesces consecutive move-node history entries for the same node", () => {
+    const base = { nodes: [makeNode({ id: "n1", x: 0, y: 0 })], frames: [] };
+    let h = createSpatialHistory();
+    h = pushSpatialHistory(h, "Move node", base, { nodes: [makeNode({ id: "n1", x: 10, y: 0 })], frames: [] });
+    h = pushSpatialHistory(
+      h,
+      "Move node",
+      { nodes: [makeNode({ id: "n1", x: 10, y: 0 })], frames: [] },
+      { nodes: [makeNode({ id: "n1", x: 20, y: 0 })], frames: [] },
+    );
+    expect(h.past).toHaveLength(1);
+    expect(h.past[0]?.before.nodes[0]?.x).toBe(0);
+    expect(h.past[0]?.after.nodes[0]?.x).toBe(20);
+  });
+
+  it("does not coalesce moves of different nodes or different labels", () => {
+    const base = {
+      nodes: [makeNode({ id: "n1", x: 0, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [],
+    };
+    let h = createSpatialHistory();
+    h = pushSpatialHistory(h, "Move node", base, {
+      nodes: [makeNode({ id: "n1", x: 10, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [],
+    });
+    h = pushSpatialHistory(
+      h,
+      "Move node",
+      { nodes: [makeNode({ id: "n1", x: 10, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [] },
+      { nodes: [makeNode({ id: "n1", x: 10, y: 0 }), makeNode({ id: "n2", x: 5, y: 0 })], frames: [] },
+    );
+    expect(h.past).toHaveLength(2);
+
+    let h2 = createSpatialHistory();
+    h2 = pushSpatialHistory(h2, "Move node", base, {
+      nodes: [makeNode({ id: "n1", x: 10, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [],
+    });
+    h2 = pushSpatialHistory(
+      h2,
+      "Edit node",
+      { nodes: [makeNode({ id: "n1", x: 10, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [] },
+      { nodes: [makeNode({ id: "n1", x: 10, y: 0, title: "X" }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [] },
+    );
+    expect(h2.past).toHaveLength(2);
+  });
+
+  it("coalesces consecutive move-frame history entries for the same frame", () => {
+    const base = {
+      nodes: [makeNode({ id: "n1", x: 120, y: 120 })],
+      frames: [makeFrame({ id: "f1", x: 100, y: 100, width: 200, height: 200 })],
+    };
+    let h = createSpatialHistory();
+    h = pushSpatialHistory(h, "Move frame", base, {
+      nodes: [makeNode({ id: "n1", x: 130, y: 120 })],
+      frames: [makeFrame({ id: "f1", x: 110, y: 100, width: 200, height: 200 })],
+    });
+    h = pushSpatialHistory(
+      h,
+      "Move frame",
+      { nodes: [makeNode({ id: "n1", x: 130, y: 120 })], frames: [makeFrame({ id: "f1", x: 110, y: 100, width: 200, height: 200 })] },
+      { nodes: [makeNode({ id: "n1", x: 140, y: 120 })], frames: [makeFrame({ id: "f1", x: 120, y: 100, width: 200, height: 200 })] },
+    );
+    expect(h.past).toHaveLength(1);
+    expect(h.past[0]?.before.frames[0]?.x).toBe(100);
+    expect(h.past[0]?.after.frames[0]?.x).toBe(120);
+    expect(h.past[0]?.after.nodes[0]?.x).toBe(140);
+  });
+
+  it("does not coalesce move history when structure or moved entity is ambiguous", () => {
+    const base = {
+      nodes: [makeNode({ id: "n1", x: 0, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 0, y: 0 })],
+    };
+    let h = createSpatialHistory();
+    h = pushSpatialHistory(h, "Move node", base, {
+      nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 2, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 0, y: 0 })],
+    });
+    h = pushSpatialHistory(
+      h,
+      "Move node",
+      { nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 2, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] },
+      { nodes: [makeNode({ id: "n1", x: 3, y: 0 }), makeNode({ id: "n2", x: 4, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] },
+    );
+    expect(h.past).toHaveLength(2);
+
+    let h2 = createSpatialHistory();
+    h2 = pushSpatialHistory(h2, "Move node", base, {
+      nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 5, y: 0 })],
+    });
+    h2 = pushSpatialHistory(
+      h2,
+      "Move node",
+      { nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [makeFrame({ id: "f1", x: 5, y: 0 })] },
+      { nodes: [makeNode({ id: "n1", x: 2, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [makeFrame({ id: "f1", x: 5, y: 0 })] },
+    );
+    expect(h2.past).toHaveLength(2);
+
+    let h3 = createSpatialHistory();
+    h3 = pushSpatialHistory(h3, "Move frame", base, base);
+    h3 = pushSpatialHistory(h3, "Move frame", base, base);
+    expect(h3.past).toHaveLength(2);
+
+    let h4 = createSpatialHistory();
+    h4 = pushSpatialHistory(h4, "Move node", base, {
+      nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 0, y: 0 })],
+    });
+    h4 = pushSpatialHistory(
+      h4,
+      "Move node",
+      { nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] },
+      { nodes: [makeNode({ id: "n1", x: 2, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] },
+    );
+    expect(h4.past).toHaveLength(2);
+
+    let h5 = createSpatialHistory();
+    h5 = pushSpatialHistory(h5, "Move frame", base, {
+      nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [makeFrame({ id: "fx", x: 1, y: 0 })],
+    });
+    h5 = pushSpatialHistory(
+      h5,
+      "Move frame",
+      { nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [makeFrame({ id: "fx", x: 1, y: 0 })] },
+      { nodes: [makeNode({ id: "n1", x: 2, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })], frames: [makeFrame({ id: "fx", x: 2, y: 0 })] },
+    );
+    expect(h5.past).toHaveLength(2);
+
+    let h6 = createSpatialHistory();
+    h6 = pushSpatialHistory(h6, "Move node", base, { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] });
+    h6 = pushSpatialHistory(h6, "Move node", { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] }, { nodes: [makeNode({ id: "n1", x: 2, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] });
+    expect(h6.past).toHaveLength(2);
+
+    let h6b = createSpatialHistory();
+    h6b = pushSpatialHistory(h6b, "Move node", { nodes: [makeNode({ id: "n1", x: 0, y: 0 })], frames: [] }, { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [] });
+    h6b = pushSpatialHistory(h6b, "Move node", { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [] }, { nodes: [makeNode({ id: "n1", x: 2, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] });
+    expect(h6b.past).toHaveLength(2);
+
+    const twoFrames = {
+      nodes: [makeNode({ id: "n1", x: 0, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 0, y: 0 }), makeFrame({ id: "f2", x: 300, y: 0 })],
+    };
+    let h7 = createSpatialHistory();
+    h7 = pushSpatialHistory(h7, "Move frame", twoFrames, {
+      nodes: twoFrames.nodes,
+      frames: [makeFrame({ id: "f1", x: 1, y: 0 }), makeFrame({ id: "f2", x: 301, y: 0 })],
+    });
+    h7 = pushSpatialHistory(
+      h7,
+      "Move frame",
+      { nodes: twoFrames.nodes, frames: [makeFrame({ id: "f1", x: 1, y: 0 }), makeFrame({ id: "f2", x: 301, y: 0 })] },
+      { nodes: twoFrames.nodes, frames: [makeFrame({ id: "f1", x: 2, y: 0 }), makeFrame({ id: "f2", x: 302, y: 0 })] },
+    );
+    expect(h7.past).toHaveLength(2);
+
+    let h8 = createSpatialHistory();
+    h8 = pushSpatialHistory(h8, "Move node", base, base);
+    h8 = pushSpatialHistory(h8, "Move node", base, base);
+    expect(h8.past).toHaveLength(2);
+
+    let h9 = createSpatialHistory();
+    h9 = pushSpatialHistory(h9, "Move frame", base, {
+      nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 1, y: 0 })],
+    });
+    h9 = pushSpatialHistory(
+      h9,
+      "Move frame",
+      { nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })], frames: [makeFrame({ id: "f1", x: 1, y: 0 })] },
+      { nodes: [makeNode({ id: "n1", x: 2, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })], frames: [makeFrame({ id: "f1", x: 2, y: 0 })] },
+    );
+    expect(h9.past).toHaveLength(2);
+
+    let h10 = createSpatialHistory();
+    h10 = pushSpatialHistory(h10, "Move frame", base, {
+      nodes: [makeNode({ id: "n1", x: 1, y: 0 })],
+      frames: [makeFrame({ id: "f1", x: 1, y: 0 })],
+    });
+    h10 = pushSpatialHistory(
+      h10,
+      "Move frame",
+      { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [makeFrame({ id: "f1", x: 1, y: 0 })] },
+      { nodes: [makeNode({ id: "n1", x: 2, y: 0 })], frames: [makeFrame({ id: "f1", x: 2, y: 0 })] },
+    );
+    expect(h10.past).toHaveLength(2);
   });
 });

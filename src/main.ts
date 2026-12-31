@@ -460,6 +460,34 @@ async function bootstrap(): Promise<void> {
     void workspace.redoEdgeChange();
   });
 
+  const globalUndoHandler = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || !(event.metaKey || event.ctrlKey)) return;
+    const lower = event.key.toLowerCase();
+    const isRedo = (lower === "z" && event.shiftKey) || lower === "y";
+    const isUndo = lower === "z" && !event.shiftKey;
+    if (!isUndo && !isRedo) return;
+
+    const target = event.target;
+    if (target instanceof Element) {
+      const tag = target.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || (target as HTMLElement).isContentEditable) return;
+      if (canvas.element.contains(target)) return;
+    }
+
+    event.preventDefault();
+    const run = selection?.kind === "edge"
+      ? (isRedo ? workspace.redoEdgeChange : workspace.undoEdgeChange)
+      : (isRedo ? workspace.redoNodeChange : workspace.undoNodeChange);
+    void run();
+  };
+  const globalUndoKey = "__nodeGraphGlobalUndoHandler";
+  const prev = (document as unknown as Record<string, unknown>)[globalUndoKey];
+  if (typeof prev === "function") {
+    document.removeEventListener("keydown", prev as (event: KeyboardEvent) => void);
+  }
+  (document as unknown as Record<string, unknown>)[globalUndoKey] = globalUndoHandler;
+  document.addEventListener("keydown", globalUndoHandler);
+
   workspace.subscribe(render);
   render(workspace.getState());
   await workspace.init();

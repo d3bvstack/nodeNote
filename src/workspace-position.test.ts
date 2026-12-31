@@ -170,7 +170,7 @@ describe("workspace Node position operations", () => {
     expect(ws.getState().alert?.message).toContain("No active project");
   });
 
-  it("serializes concurrent moves so the last queued position wins and each step undoes", async () => {
+  it("serializes concurrent moves so the last queued position wins and consecutive moves coalesce into one undo step", async () => {
     const { ws, store } = await workspaceWithProject();
     const projectId = ws.getState().activeProjectId!;
     const id = (await ws.createNode({ title: "Queued" }))!;
@@ -185,9 +185,9 @@ describe("workspace Node position operations", () => {
     expect((await store.loadProject(projectId))?.nodes[0]).toMatchObject({ x: 20, y: 20 });
 
     await ws.undoNodeChange();
-    expect([nodeAt(ws, id).x, nodeAt(ws, id).y]).toEqual([10, 10]);
-    await ws.undoNodeChange();
     expect([nodeAt(ws, id).x, nodeAt(ws, id).y]).toEqual([original.x, original.y]);
+    await ws.undoNodeChange();
+    expect(ws.getState().activeGraph?.nodes).toEqual([]);
   });
 
   it("resets move history when switching Projects", async () => {

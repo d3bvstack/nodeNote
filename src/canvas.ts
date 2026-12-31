@@ -1627,6 +1627,76 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     void Promise.resolve(handlers?.onDeleteEdge?.(edgeId)).catch(() => undefined);
   }
 
+  function edgeEditFieldsForRouting(
+    edge: GraphEdge,
+    routing: {
+      sourceAnchor?: EdgeAnchor;
+      targetAnchor?: EdgeAnchor;
+      bend?: number;
+    },
+  ): EdgeEditFields {
+    return {
+      sourceId: edge.sourceId,
+      targetId: edge.targetId,
+      typeId: edge.typeId,
+      directed: edge.directed,
+      properties: JSON.parse(JSON.stringify(edge.properties)) as GraphEdge["properties"],
+      ...(routing.sourceAnchor ? { sourceAnchor: routing.sourceAnchor } : {}),
+      ...(routing.targetAnchor ? { targetAnchor: routing.targetAnchor } : {}),
+      ...(routing.bend !== undefined ? { bend: routing.bend } : {}),
+    };
+  }
+
+  function nudgeSelectedEdgeBend(edgeId: string, key: string, shift: boolean): void {
+    const edge = edgeById(edgeId);
+    if (!edge || edge.sourceId === edge.targetId) return;
+    const step = shift ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
+    const delta = key === "ArrowLeft" || key === "ArrowUp" ? -step : step;
+    const bend = (edge.bend ?? 0) + delta;
+    lastMutationDomain = "edge";
+    void Promise.resolve(
+      handlers?.onUpdateEdge?.(
+        edgeId,
+        edgeEditFieldsForRouting(edge, {
+          sourceAnchor: edge.sourceAnchor,
+          targetAnchor: edge.targetAnchor,
+          bend,
+        }),
+      ),
+    ).catch(() => undefined);
+  }
+
+  function resetSelectedEdgeRouting(edgeId: string): void {
+    const edge = edgeById(edgeId);
+    if (!edge) return;
+    if (!edge.sourceAnchor && !edge.targetAnchor && edge.bend === undefined) return;
+    lastMutationDomain = "edge";
+    void Promise.resolve(
+      handlers?.onUpdateEdge?.(edgeId, edgeEditFieldsForRouting(edge, {})),
+    ).catch(() => undefined);
+  }
+
+  function cycleSelectedEdgeAnchor(edgeId: string, end: "source" | "target"): void {
+    const edge = edgeById(edgeId);
+    if (!edge || edge.sourceId === edge.targetId) return;
+    const current = end === "source" ? edge.sourceAnchor : edge.targetAnchor;
+    const sides: (EdgeSide | undefined)[] = [undefined, "top", "right", "bottom", "left"];
+    const currentIndex = sides.findIndex((side) => (side === undefined ? !current : current?.side === side));
+    const nextSide = sides[(currentIndex + 1) % sides.length];
+    const nextAnchor = nextSide ? { side: nextSide, t: current?.t ?? 0.5 } : undefined;
+    lastMutationDomain = "edge";
+    void Promise.resolve(
+      handlers?.onUpdateEdge?.(
+        edgeId,
+        edgeEditFieldsForRouting(edge, {
+          sourceAnchor: end === "source" ? nextAnchor : edge.sourceAnchor,
+          targetAnchor: end === "target" ? nextAnchor : edge.targetAnchor,
+          bend: edge.bend,
+        }),
+      ),
+    ).catch(() => undefined);
+  }
+
   function navigateEdgeSelection(edgeId: string, key: string): void {
     const edges = orderedEdges();
     if (edges.length === 0) return;
@@ -1735,6 +1805,35 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       }
     }
 
+    const handleSelectedEdgeKey = (edgeId: string): boolean => {
+      if (key === "Delete" || key === "Backspace") {
+        event.preventDefault();
+        deleteEdgeById(edgeId);
+        return true;
+      }
+      if (key === "[" || key === "]") {
+        event.preventDefault();
+        cycleSelectedEdgeAnchor(edgeId, key === "[" ? "source" : "target");
+        return true;
+      }
+      if (event.altKey && key === "0") {
+        event.preventDefault();
+        resetSelectedEdgeRouting(edgeId);
+        return true;
+      }
+      if (event.altKey && isArrowKey(key)) {
+        event.preventDefault();
+        nudgeSelectedEdgeBend(edgeId, key, event.shiftKey);
+        return true;
+      }
+      if (isArrowKey(key)) {
+        event.preventDefault();
+        navigateEdgeSelection(edgeId, key);
+        return true;
+      }
+      return false;
+    };
+
     if (edgeGroup?.dataset.edgeId) {
       const edgeId = edgeGroup.dataset.edgeId;
       if (key === "Enter" || isSpace) {
@@ -1742,30 +1841,11 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         selectEdge(edgeId, false);
         return;
       }
-      if (key === "Delete" || key === "Backspace") {
-        event.preventDefault();
-        deleteEdgeById(edgeId);
-        return;
-      }
-      if (isArrowKey(key)) {
-        event.preventDefault();
-        navigateEdgeSelection(edgeId, key);
-        return;
-      }
+      if (handleSelectedEdgeKey(edgeId)) return;
     }
 
     if (lastSelection?.kind === "edge" && !card) {
-      const edgeId = lastSelection.id;
-      if (key === "Delete" || key === "Backspace") {
-        event.preventDefault();
-        deleteEdgeById(edgeId);
-        return;
-      }
-      if (isArrowKey(key)) {
-        event.preventDefault();
-        navigateEdgeSelection(edgeId, key);
-        return;
-      }
+      if (handleSelectedEdgeKey(lastSelection.id)) return;
     }
 
     if (card && (key === "Enter" || isSpace)) {

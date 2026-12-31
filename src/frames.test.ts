@@ -344,7 +344,6 @@ describe("frames domain", () => {
       nodes: [makeNode({ id: "n1", x: 0, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
       frames: [makeFrame({ id: "f1", x: 0, y: 0 })],
     };
-    // Multiple nodes moved in one step.
     let h = createSpatialHistory();
     h = pushSpatialHistory(h, "Move node", base, {
       nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 2, y: 0 })],
@@ -358,7 +357,6 @@ describe("frames domain", () => {
     );
     expect(h.past).toHaveLength(2);
 
-    // Frame changed during a node-move label.
     let h2 = createSpatialHistory();
     h2 = pushSpatialHistory(h2, "Move node", base, {
       nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
@@ -372,13 +370,11 @@ describe("frames domain", () => {
     );
     expect(h2.past).toHaveLength(2);
 
-    // Move frame but no frame actually moved.
     let h3 = createSpatialHistory();
     h3 = pushSpatialHistory(h3, "Move frame", base, base);
     h3 = pushSpatialHistory(h3, "Move frame", base, base);
     expect(h3.past).toHaveLength(2);
 
-    // Node id mismatch / structural change.
     let h4 = createSpatialHistory();
     h4 = pushSpatialHistory(h4, "Move node", base, {
       nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })],
@@ -392,7 +388,6 @@ describe("frames domain", () => {
     );
     expect(h4.past).toHaveLength(2);
 
-    // Move frame with frame id mismatch.
     let h5 = createSpatialHistory();
     h5 = pushSpatialHistory(h5, "Move frame", base, {
       nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
@@ -406,19 +401,16 @@ describe("frames domain", () => {
     );
     expect(h5.past).toHaveLength(2);
 
-    // Structural length mismatch.
     let h6 = createSpatialHistory();
     h6 = pushSpatialHistory(h6, "Move node", base, { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] });
     h6 = pushSpatialHistory(h6, "Move node", { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] }, { nodes: [makeNode({ id: "n1", x: 2, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] });
     expect(h6.past).toHaveLength(2);
 
-    // Frame count mismatch.
     let h6b = createSpatialHistory();
     h6b = pushSpatialHistory(h6b, "Move node", { nodes: [makeNode({ id: "n1", x: 0, y: 0 })], frames: [] }, { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [] });
     h6b = pushSpatialHistory(h6b, "Move node", { nodes: [makeNode({ id: "n1", x: 1, y: 0 })], frames: [] }, { nodes: [makeNode({ id: "n1", x: 2, y: 0 })], frames: [makeFrame({ id: "f1", x: 0, y: 0 })] });
     expect(h6b.past).toHaveLength(2);
 
-    // Multiple frames moved.
     const twoFrames = {
       nodes: [makeNode({ id: "n1", x: 0, y: 0 }), makeNode({ id: "n2", x: 0, y: 0 })],
       frames: [makeFrame({ id: "f1", x: 0, y: 0 }), makeFrame({ id: "f2", x: 300, y: 0 })],
@@ -436,13 +428,11 @@ describe("frames domain", () => {
     );
     expect(h7.past).toHaveLength(2);
 
-    // Move node label but no node moved.
     let h8 = createSpatialHistory();
     h8 = pushSpatialHistory(h8, "Move node", base, base);
     h8 = pushSpatialHistory(h8, "Move node", base, base);
     expect(h8.past).toHaveLength(2);
 
-    // Move frame with node id mismatch.
     let h9 = createSpatialHistory();
     h9 = pushSpatialHistory(h9, "Move frame", base, {
       nodes: [makeNode({ id: "n1", x: 1, y: 0 }), makeNode({ id: "other", x: 0, y: 0 })],
@@ -456,7 +446,6 @@ describe("frames domain", () => {
     );
     expect(h9.past).toHaveLength(2);
 
-    // Move frame with node count mismatch.
     let h10 = createSpatialHistory();
     h10 = pushSpatialHistory(h10, "Move frame", base, {
       nodes: [makeNode({ id: "n1", x: 1, y: 0 })],

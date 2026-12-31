@@ -184,7 +184,6 @@ describe("workspace Node position operations", () => {
     expect([nodeAt(ws, id).x, nodeAt(ws, id).y]).toEqual([20, 20]);
     expect((await store.loadProject(projectId))?.nodes[0]).toMatchObject({ x: 20, y: 20 });
 
-    // Consecutive moves of the same node coalesce into one history entry.
     await ws.undoNodeChange();
     expect([nodeAt(ws, id).x, nodeAt(ws, id).y]).toEqual([original.x, original.y]);
     await ws.undoNodeChange();

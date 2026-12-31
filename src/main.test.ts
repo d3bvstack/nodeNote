@@ -930,28 +930,24 @@ describe("main bootstrap", () => {
     await flush();
     expect(statusText()).toContain("1 nodes");
 
-    // Non-shortcut keys are ignored.
     document.getElementById("view-toggle-outline")!.dispatchEvent(
       new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true }),
     );
     await flush();
     expect(statusText()).toContain("1 nodes");
 
-    // Missing meta key is ignored.
     document.getElementById("view-toggle-outline")!.dispatchEvent(
       new KeyboardEvent("keydown", { key: "z", bubbles: true, cancelable: true }),
     );
     await flush();
     expect(statusText()).toContain("1 nodes");
 
-    // Already-prevented events are ignored.
     const prevented = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
     prevented.preventDefault();
     document.getElementById("view-toggle-outline")!.dispatchEvent(prevented);
     await flush();
     expect(statusText()).toContain("1 nodes");
 
-    // Document-target dispatch (non-Element target path) still routes undo.
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
     await flush();
     expect(statusText()).toContain("0 nodes");

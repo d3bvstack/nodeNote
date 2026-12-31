@@ -993,7 +993,6 @@ describe("createCanvasView edges", () => {
     expect(onUpdateEdge.mock.calls[0]?.[1].sourceAnchor).toBeUndefined();
     expect(onUpdateEdge.mock.calls[0]?.[1].targetAnchor).toBeUndefined();
 
-    // No-op when routing is already auto.
     onUpdateEdge.mockClear();
     view.render(makeEdgeGraph(), { kind: "edge", id: "e1" });
     viewport(view).dispatchEvent(
@@ -2547,15 +2546,15 @@ describe("createCanvasView coverage branches", () => {
     }
 
     const original = document.elementFromPoint;
-    // make elementFromPoint unavailable to hit fallback branch
-    // @ts-expect-error - test fallback
-    document.elementFromPoint = undefined;
+    Object.defineProperty(document, "elementFromPoint", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
     try {
-      // dispatch on viewport but target is viewport (no card) -> no-op
       viewport(view).dispatchEvent(pointerEvent("pointerdown", { clientX: 10, clientY: 10, pointerId: 1 }));
       expect(onCreateEdge).not.toHaveBeenCalled();
 
-      // stale DOM card with unknown node id
       const stale = document.createElement("div");
       stale.className = "canvas-node-card";
       stale.dataset.nodeId = "missing";
@@ -2563,7 +2562,11 @@ describe("createCanvasView coverage branches", () => {
       stale.dispatchEvent(pointerEvent("pointerdown", { clientX: 20, clientY: 20, pointerId: 2, button: 0 }));
       expect(onCreateEdge).not.toHaveBeenCalled();
     } finally {
-      document.elementFromPoint = original;
+      Object.defineProperty(document, "elementFromPoint", {
+        value: original,
+        configurable: true,
+        writable: true,
+      });
     }
   });
 

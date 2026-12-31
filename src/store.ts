@@ -56,6 +56,22 @@ function isStringRecord(value: unknown): value is Record<string, JsonValue> {
   return isRecord(value) && Object.values(value).every(isJsonValue);
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || isString(value);
+}
+
+function isOptionalFiniteNumber(value: unknown): boolean {
+  return value === undefined || isFiniteNumber(value);
+}
+
+function hasFinitePosition(record: Record<string, unknown>): boolean {
+  return isFiniteNumber(record.x) && isFiniteNumber(record.y);
+}
+
 function hasGraphCollections(graph: Record<string, unknown>): boolean {
   return (
     Array.isArray(graph.nodes) &&
@@ -65,13 +81,19 @@ function hasGraphCollections(graph: Record<string, unknown>): boolean {
   );
 }
 
+function hasProjectIdentity(project: Record<string, unknown>): boolean {
+  return isNonEmptyString(project.id) && isString(project.name);
+}
+
+function hasProjectTimestamps(project: Record<string, unknown>): boolean {
+  return isString(project.createdAt) && isString(project.updatedAt);
+}
+
 function isProject(value: unknown): value is Project {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.id) &&
-    isString(value.name) &&
-    isString(value.createdAt) &&
-    isString(value.updatedAt)
+    hasProjectIdentity(value) &&
+    hasProjectTimestamps(value)
   );
 }
 
@@ -79,30 +101,52 @@ function isNodeStatus(value: unknown): value is ProjectGraph["nodes"][number]["s
   return value === "canon" || value === "draft" || value === "conflict";
 }
 
+function hasNodeIdentity(node: Record<string, unknown>, projectId: Id): boolean {
+  return isNonEmptyString(node.id) && node.projectId === projectId;
+}
+
+function hasNodeClassification(node: Record<string, unknown>): boolean {
+  return (
+    isString(node.title) &&
+    isNullableString(node.presetType) &&
+    isNodeStatus(node.status)
+  );
+}
+
+function hasNodeCollections(node: Record<string, unknown>): boolean {
+  return isStringRecord(node.properties) && isStringArray(node.tags);
+}
+
+function hasNodeBodyAndPosition(node: Record<string, unknown>): boolean {
+  return isString(node.bodyMarkdown) && hasFinitePosition(node);
+}
+
 function isGraphNode(value: unknown, projectId: Id): value is ProjectGraph["nodes"][number] {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.id) &&
-    value.projectId === projectId &&
-    isString(value.title) &&
-    (value.presetType === null || isString(value.presetType)) &&
-    isStringRecord(value.properties) &&
-    Array.isArray(value.tags) &&
-    value.tags.every(isString) &&
-    isNodeStatus(value.status) &&
-    isString(value.bodyMarkdown) &&
-    isFiniteNumber(value.x) &&
-    isFiniteNumber(value.y)
+    hasNodeIdentity(value, projectId) &&
+    hasNodeClassification(value) &&
+    hasNodeCollections(value) &&
+    hasNodeBodyAndPosition(value)
+  );
+}
+
+function hasEdgeTypeIdentity(edgeType: Record<string, unknown>): boolean {
+  return isNonEmptyString(edgeType.id) && isString(edgeType.name);
+}
+
+function hasEdgeTypeFlags(edgeType: Record<string, unknown>): boolean {
+  return (
+    typeof edgeType.directedByDefault === "boolean" &&
+    typeof edgeType.builtin === "boolean"
   );
 }
 
 function isEdgeTypeDef(value: unknown): value is ProjectGraph["edgeTypes"][number] {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.id) &&
-    isString(value.name) &&
-    typeof value.directedByDefault === "boolean" &&
-    typeof value.builtin === "boolean"
+    hasEdgeTypeIdentity(value) &&
+    hasEdgeTypeFlags(value)
   );
 }
 
@@ -111,12 +155,45 @@ function isEdgeSide(value: unknown): value is "top" | "right" | "bottom" | "left
 }
 
 function isEdgeAnchor(value: unknown): boolean {
+  if (!isRecord(value) || !isEdgeSide(value.side)) return false;
+  return isFiniteNumber(value.t) && value.t >= 0 && value.t <= 1;
+}
+
+function isOptionalEdgeAnchor(value: unknown): boolean {
+  return value === undefined || isEdgeAnchor(value);
+}
+
+function hasEdgeEndpoints(
+  edge: Record<string, unknown>,
+  projectId: Id,
+  nodeIds: ReadonlySet<string>,
+): boolean {
   return (
-    isRecord(value) &&
-    isEdgeSide(value.side) &&
-    isFiniteNumber(value.t) &&
-    value.t >= 0 &&
-    value.t <= 1
+    isNonEmptyString(edge.id) &&
+    edge.projectId === projectId &&
+    isNonEmptyString(edge.sourceId) &&
+    isNonEmptyString(edge.targetId) &&
+    nodeIds.has(edge.sourceId) &&
+    nodeIds.has(edge.targetId)
+  );
+}
+
+function hasEdgeTypeAndDirection(
+  edge: Record<string, unknown>,
+  edgeTypeIds: ReadonlySet<string>,
+): boolean {
+  return (
+    isNonEmptyString(edge.typeId) &&
+    edgeTypeIds.has(edge.typeId) &&
+    typeof edge.directed === "boolean"
+  );
+}
+
+function hasEdgeGeometry(edge: Record<string, unknown>): boolean {
+  return (
+    isOptionalEdgeAnchor(edge.sourceAnchor) &&
+    isOptionalEdgeAnchor(edge.targetAnchor) &&
+    isOptionalFiniteNumber(edge.bend)
   );
 }
 
@@ -128,32 +205,34 @@ function isGraphEdge(
 ): value is ProjectGraph["edges"][number] {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.id) &&
-    value.projectId === projectId &&
-    isNonEmptyString(value.sourceId) &&
-    isNonEmptyString(value.targetId) &&
-    nodeIds.has(value.sourceId) &&
-    nodeIds.has(value.targetId) &&
-    isNonEmptyString(value.typeId) &&
-    edgeTypeIds.has(value.typeId) &&
-    typeof value.directed === "boolean" &&
+    hasEdgeEndpoints(value, projectId, nodeIds) &&
+    hasEdgeTypeAndDirection(value, edgeTypeIds) &&
     isStringRecord(value.properties) &&
-    (value.sourceAnchor === undefined || isEdgeAnchor(value.sourceAnchor)) &&
-    (value.targetAnchor === undefined || isEdgeAnchor(value.targetAnchor)) &&
-    (value.bend === undefined || isFiniteNumber(value.bend))
+    hasEdgeGeometry(value)
+  );
+}
+
+function hasFrameIdentity(frame: Record<string, unknown>, projectId: Id): boolean {
+  return (
+    isNonEmptyString(frame.id) &&
+    frame.projectId === projectId &&
+    isString(frame.name)
+  );
+}
+
+function hasFrameBounds(frame: Record<string, unknown>): boolean {
+  return (
+    hasFinitePosition(frame) &&
+    isFiniteNumber(frame.width) &&
+    isFiniteNumber(frame.height)
   );
 }
 
 function isGroupFrame(value: unknown, projectId: Id): value is ProjectGraph["frames"][number] {
   return (
     isRecord(value) &&
-    isNonEmptyString(value.id) &&
-    value.projectId === projectId &&
-    isString(value.name) &&
-    isFiniteNumber(value.x) &&
-    isFiniteNumber(value.y) &&
-    isFiniteNumber(value.width) &&
-    isFiniteNumber(value.height)
+    hasFrameIdentity(value, projectId) &&
+    hasFrameBounds(value)
   );
 }
 
@@ -166,63 +245,90 @@ function hasUniqueIds(values: Array<{ id: string }>): boolean {
   return true;
 }
 
-function validateProjectGraph(graph: unknown): ProjectGraph {
-  if (!isRecord(graph) || !isRecord(graph.project)) {
+function requireGraphRecord(graph: unknown): Record<string, unknown> {
+  if (!isRecord(graph)) {
     throw new Error("Invalid export file: graph.project is required");
   }
-  const project = graph.project;
-  if (!isProject(project)) {
+  return graph;
+}
+
+function requireValidProject(graph: Record<string, unknown>): Project {
+  if (!isRecord(graph.project)) {
+    throw new Error("Invalid export file: graph.project is required");
+  }
+  if (!isProject(graph.project)) {
     throw new Error(
       "Invalid export file: graph.project must have string id/name/createdAt/updatedAt (id non-empty)",
     );
   }
+  return graph.project;
+}
+
+function requireGraphCollections(graph: Record<string, unknown>): void {
   if (!hasGraphCollections(graph)) {
     throw new Error(
       "Invalid export file: graph nodes, edges, edgeTypes and frames must be arrays",
     );
   }
+}
 
-  const nodes = graph.nodes as unknown[];
-  if (!nodes.every((node): node is ProjectGraph["nodes"][number] => isGraphNode(node, project.id))) {
-    throw new Error("Invalid export file: graph.nodes contain invalid node records");
+function assertValidUniqueRecords<T extends { id: string }>(
+  records: unknown[],
+  isValidRecord: (value: unknown) => value is T,
+  invalidMessage: string,
+  duplicateMessage: string,
+): T[] {
+  if (!records.every(isValidRecord)) {
+    throw new Error(invalidMessage);
   }
-  if (!hasUniqueIds(nodes)) {
-    throw new Error("Invalid export file: graph.nodes contain duplicate ids");
+  const validRecords = records as T[];
+  if (!hasUniqueIds(validRecords)) {
+    throw new Error(duplicateMessage);
   }
+  return validRecords;
+}
 
-  const edgeTypes = graph.edgeTypes as unknown[];
-  if (!edgeTypes.every((edgeType): edgeType is ProjectGraph["edgeTypes"][number] => isEdgeTypeDef(edgeType))) {
-    throw new Error("Invalid export file: graph.edgeTypes contain invalid records");
-  }
-  if (!hasUniqueIds(edgeTypes)) {
-    throw new Error("Invalid export file: graph.edgeTypes contain duplicate ids");
-  }
+function idSet<T extends { id: string }>(records: readonly T[]): Set<string> {
+  return new Set(records.map((record) => record.id));
+}
 
-  const nodeIds = new Set(nodes.map((n) => n.id));
-  const edgeTypeIds = new Set(edgeTypes.map((t) => t.id));
-  const edges = graph.edges as unknown[];
-  if (
-    !edges.every((edge): edge is ProjectGraph["edges"][number] =>
+function validateProjectGraph(graph: unknown): ProjectGraph {
+  const graphRecord = requireGraphRecord(graph);
+  const project = requireValidProject(graphRecord);
+  requireGraphCollections(graphRecord);
+
+  const nodes = assertValidUniqueRecords(
+    graphRecord.nodes as unknown[],
+    (node): node is ProjectGraph["nodes"][number] => isGraphNode(node, project.id),
+    "Invalid export file: graph.nodes contain invalid node records",
+    "Invalid export file: graph.nodes contain duplicate ids",
+  );
+
+  const edgeTypes = assertValidUniqueRecords(
+    graphRecord.edgeTypes as unknown[],
+    (edgeType): edgeType is ProjectGraph["edgeTypes"][number] => isEdgeTypeDef(edgeType),
+    "Invalid export file: graph.edgeTypes contain invalid records",
+    "Invalid export file: graph.edgeTypes contain duplicate ids",
+  );
+
+  const nodeIds = idSet(nodes);
+  const edgeTypeIds = idSet(edgeTypes);
+  assertValidUniqueRecords(
+    graphRecord.edges as unknown[],
+    (edge): edge is ProjectGraph["edges"][number] =>
       isGraphEdge(edge, project.id, nodeIds, edgeTypeIds),
-    )
-  ) {
-    throw new Error(
-      "Invalid export file: graph.edges contain invalid records or broken references",
-    );
-  }
-  if (!hasUniqueIds(edges)) {
-    throw new Error("Invalid export file: graph.edges contain duplicate ids");
-  }
+    "Invalid export file: graph.edges contain invalid records or broken references",
+    "Invalid export file: graph.edges contain duplicate ids",
+  );
 
-  const frames = graph.frames as unknown[];
-  if (!frames.every((frame): frame is ProjectGraph["frames"][number] => isGroupFrame(frame, project.id))) {
-    throw new Error("Invalid export file: graph.frames contain invalid records");
-  }
-  if (!hasUniqueIds(frames)) {
-    throw new Error("Invalid export file: graph.frames contain duplicate ids");
-  }
+  assertValidUniqueRecords(
+    graphRecord.frames as unknown[],
+    (frame): frame is ProjectGraph["frames"][number] => isGroupFrame(frame, project.id),
+    "Invalid export file: graph.frames contain invalid records",
+    "Invalid export file: graph.frames contain duplicate ids",
+  );
 
-  return graph as unknown as ProjectGraph;
+  return graphRecord as unknown as ProjectGraph;
 }
 
 // True when graph carries a project with a non-empty id. Narrows graph so

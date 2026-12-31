@@ -1,7 +1,3 @@
-// main.ts — composition root for the Node Graph PWA.
-// Vanilla TypeScript, no framework. Rendering, workspace state, and
-// persistence live in dedicated modules so they stay testable.
-
 import { createCanvasView } from "./canvas";
 import type { ProjectExportFile } from "./contracts";
 import { createEdgeInspector } from "./edge-inspector";
@@ -249,8 +245,6 @@ async function bootstrap(): Promise<void> {
       canUndoEdges: state.canUndoEdges,
       canRedoEdges: state.canRedoEdges,
     });
-    // Edge create mode is anchored to a selected Node in Outline; on Canvas a
-    // Node selection should show only the Node inspector.
     if (canvasActive && selection?.kind === "node") {
       edgeInspector.element.hidden = true;
     }

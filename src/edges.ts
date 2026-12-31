@@ -307,8 +307,6 @@ export function createEdgeType(
     if (options.id !== undefined) {
       throw new Error(`Edge type already exists: ${id}`);
     }
-    // Slug collisions from punctuation-only differences (e.g. "Causes!!")
-    // fall back to a UUID; exact name collisions are rejected above.
     id = crypto.randomUUID();
   }
   return { id, name, directedByDefault: fields.directedByDefault, builtin: false };
@@ -328,8 +326,6 @@ export function applyEdgeTypeEdit(
   }
   const name = normalizeTypeName(fields.name);
   assertEdgeTypeNameAvailable(graph, name, typeId);
-  // The id never changes on rename, so existing Edges keep resolving.
-  // Changing directedByDefault does not retro-change existing Edges.
   return {
     ...existing,
     name,

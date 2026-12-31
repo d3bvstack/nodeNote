@@ -111,8 +111,6 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
   const edgeDirectedInput = createEl("input");
   edgeDirectedInput.type = "checkbox";
 
-  // Changing the type resets Directed to the new type's default; the author
-  // can still override it afterwards.
   edgeTypeSelect.addEventListener("change", () => {
     const type = currentEdgeTypes.find((candidate) => candidate.id === edgeTypeSelect.value);
     if (type) edgeDirectedInput.checked = type.directedByDefault;
@@ -179,7 +177,6 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
     addEdgePropertyButton,
   );
 
-  // Custom Edge type create form.
   const newEdgeTypeNameInput = createEl("input");
   newEdgeTypeNameInput.type = "text";
   newEdgeTypeNameInput.placeholder = "Custom type name";
@@ -200,8 +197,6 @@ export function createEdgeInspector(handlers?: EdgeInspectorHandlers): EdgeInspe
     })();
   });
 
-  // Custom Edge type edit/delete controls (custom types only; builtins are
-  // immutable and never offered here).
   const editEdgeTypeSelect = createEl("select");
   const editEdgeTypeNameInput = createEl("input");
   editEdgeTypeNameInput.type = "text";

@@ -4,7 +4,6 @@ import { createGraphNode } from "./nodes";
 
 export const MENTIONS_EDGE_TYPE_ID = "mentions";
 
-// Reject nested brackets and newlines inside [[...]]; titles are trimmed.
 const WIKI_LINK_PATTERN = /(?<!\[)\[\[([^[\]\r\n]*)\]\](?!\])/g;
 
 export function extractWikiLinkTitles(bodyMarkdown: string): string[] {
@@ -151,7 +150,6 @@ export function planWikiLinkSync(
     confirmed,
   );
 
-  // CreateGraphEdge validates against the graph containing newly confirmed Nodes.
   const graphWithNewNodes: WikiLinkSyncContext = {
     ...graph,
     nodes: [...graph.nodes, ...newNodes],

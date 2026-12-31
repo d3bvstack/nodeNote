@@ -930,6 +930,25 @@ describe("createCanvasView edges", () => {
     // connect mode cancelled, so Enter on viewport with node selected should not create
   });
 
+  it("Ctrl+Z falls through while connect mode is armed", () => {
+    const handlers: CanvasHandlers = {
+      onCreateEdge: vi.fn(),
+      onMoveNode: vi.fn(),
+      onUndoNode: vi.fn(),
+      onRedoNode: vi.fn(),
+    };
+    const view = createCanvasView(handlers);
+    view.render(makeGraph(), { kind: "node", id: "n1" });
+    viewport(view).focus();
+
+    viewport(view).dispatchEvent(keyboardEvent("c"));
+    viewport(view).dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+
+    expect(handlers.onUndoNode).toHaveBeenCalledTimes(1);
+    expect(handlers.onMoveNode).not.toHaveBeenCalled();
+    expect(handlers.onCreateEdge).not.toHaveBeenCalled();
+  });
+
   it("deletes a selected/focused edge with Delete/Backspace", () => {
     const onDeleteEdge = vi.fn();
     const view = createCanvasView({ onDeleteEdge });

@@ -203,7 +203,7 @@ Fallow is installed locally in `devDependencies`. Use the repo package runner (`
    - `fallow trace <file>:<symbol>` or `fallow trace --path <from> <to>`
    - (If `fallow-type-aware` is installed: `fallow dead-code --type-aware --symbol-impact <file>:<export>`)
 2. **After finishing a logical change (not mid-edit):** run one single-pass check:
-   - `fallow audit --format json --quiet`
+   - `npm run fallow:audit -- --format json --quiet` (regenerates coverage first, so CRAP scores are measured from the current code, not estimated or stale; likewise `npm run fallow:health` for `fallow health`). Bare `fallow` commands auto-detect `coverage/coverage-final.json` when present and fall back to estimated coverage when it is absent.
    - Do not chain `dead-code`, `duplication`, `health`, and `architecture` separately for the same scope.
 3. **Resolving findings cleanly:**
    - Never silence failures with `fallow-ignore`, `@ts-ignore`, `.skip()`, lowered thresholds, or loosened `.fallowrc.json` rules. Fix the root cause (or, for intentional exceptions, document `-- <reason>`).

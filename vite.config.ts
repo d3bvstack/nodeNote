@@ -31,7 +31,11 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov"],
+      // "json" emits coverage-final.json (Istanbul), which Fallow auto-detects
+      // at coverage/coverage-final.json for measured CRAP scores; lcov is kept
+      // for other tooling. The fallow:health / fallow:audit scripts regenerate
+      // coverage first so CRAP is never computed from a stale file.
+      reporter: ["text", "lcov", "json"],
       reportsDirectory: "coverage",
       include: ["src/**/*.ts"],
       exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"],

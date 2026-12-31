@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "fallow": "fallow",
-    "fallow:audit": "fallow audit",
+    "fallow:health": "vitest run --coverage && fallow health",
+    "fallow:audit": "vitest run --coverage && fallow audit",
     "fallow:fix:plan": "fallow fix --dry-run --format json > .fallow/fix-plan.json",
     "fallow:security": "fallow security"
   },

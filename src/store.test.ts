@@ -248,6 +248,22 @@ describe("ProjectStore export/import", () => {
     await expect(exportProject(graph.project.id)).resolves.toEqual(first);
   });
 
+  it("stores an imported file verbatim under its project id, preserving exportedAt", async () => {
+    const graph = makeGraph("p-verbatim-import", "Verbatim Import");
+    const file: ProjectExportFile = {
+      format: "node-graph/project",
+      formatVersion: 1,
+      exportedAt: "2001-02-03T04:05:06.000Z",
+      graph,
+    };
+    expect("id" in file).toBe(false);
+    await expect(importProject(file)).resolves.toEqual(graph);
+    await expect(loadProject(graph.project.id)).resolves.toEqual(graph);
+    const exported = await exportProject(graph.project.id);
+    expect(exported).toEqual(file);
+    expect(exported?.exportedAt).toBe("2001-02-03T04:05:06.000Z");
+  });
+
   it("rejects invalid format and formatVersion without persisting anything", async () => {
     const graph = makeGraph("p-invalid", "Invalid");
     const valid: ProjectExportFile = {

@@ -1,11 +1,3 @@
-// IndexedDB wrapper for the ctr:graph@v2 ProjectStore interface.
-//
-// Records are stored verbatim as ProjectExportFile values under
-// out-of-line keys (the project's id), so an exported file survives
-// export -> import -> export unchanged, including exportedAt. Storing
-// under an inline keyPath cannot work here: ProjectExportFile has no
-// top-level id, which is why the v1 scaffold store rejected every put.
-
 import type {
   Id,
   JsonValue,
@@ -331,8 +323,6 @@ function validateProjectGraph(graph: unknown): ProjectGraph {
   return graphRecord as unknown as ProjectGraph;
 }
 
-// True when graph carries a project with a non-empty id. Narrows graph so
-// callers can read graph.project.
 function graphProjectId(graph: unknown): graph is {
   project: Record<string, unknown>;
 } {
@@ -343,10 +333,6 @@ function graphProjectId(graph: unknown): graph is {
   );
 }
 
-// Minimal graph shape a salvaged v1 record must carry. Uses the same
-// structural validation as importProject; unsalvageable records are
-// skipped instead of persisting malformed data that listProjects() or
-// consumers would crash on.
 function isSalvageableGraph(graph: unknown): graph is ProjectGraph {
   if (!graphProjectId(graph)) return false;
   try {
@@ -357,32 +343,35 @@ function isSalvageableGraph(graph: unknown): graph is ProjectGraph {
   }
 }
 
-// Normalize a v1 record to a ProjectExportFile, or null if it carries
-// no identifiable project graph and cannot be salvaged. The migrated
-// record is keyed by graph.project.id, so a record whose graph lacks
-// a non-blank project id is skipped instead of throwing on the key
-// lookup (or putting under an undefined key) and bricking the DB.
-function toExportFile(value: unknown): ProjectExportFile | null {
+function migrateLegacyRecordToExportFile(
+  value: unknown,
+): { file: ProjectExportFile; key: string } | null {
   if (!isRecord(value)) return null;
   if (isRecord(value.graph)) {
     if (!isSalvageableGraph(value.graph)) return null;
     return {
-      format: EXPORT_FORMAT,
-      formatVersion: 1,
-      exportedAt: isString(value.exportedAt)
-        ? value.exportedAt
-        : new Date().toISOString(),
-      graph: value.graph,
+      file: {
+        format: EXPORT_FORMAT,
+        formatVersion: 1,
+        exportedAt: isString(value.exportedAt)
+          ? value.exportedAt
+          : new Date().toISOString(),
+        graph: value.graph,
+      },
+      key: value.graph.project.id,
     };
   }
   if (isRecord(value.project)) {
     const { id: _legacyKey, ...graph } = value;
     if (!isSalvageableGraph(graph)) return null;
     return {
-      format: EXPORT_FORMAT,
-      formatVersion: 1,
-      exportedAt: new Date().toISOString(),
-      graph,
+      file: {
+        format: EXPORT_FORMAT,
+        formatVersion: 1,
+        exportedAt: new Date().toISOString(),
+        graph,
+      },
+      key: graph.project.id,
     };
   }
   return null;
@@ -410,8 +399,8 @@ export async function openDBConn() {
         db.deleteObjectStore(STORE_NAME);
         const store = db.createObjectStore(STORE_NAME);
         for (let i = 0; i < values.length; i++) {
-          const file = toExportFile(values[i]);
-          if (file) await store.put(file, file.graph.project.id);
+          const migrated = migrateLegacyRecordToExportFile(values[i]);
+          if (migrated) await store.put(migrated.file, migrated.key);
         }
       },
     }).catch((err: unknown) => {
@@ -481,7 +470,6 @@ export async function importProject(file: ProjectExportFile): Promise<ProjectGra
   return graph;
 }
 
-// Compile-time conformance check against ctr:graph@v2 ProjectStore.
 const _projectStoreCheck: ProjectStore = {
   listProjects,
   loadProject,

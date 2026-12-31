@@ -14,7 +14,7 @@ import { formatPropertyValue, parsePropertyValue } from "./properties";
 import { createEl } from "./dom";
 
 export interface EdgeInspectorSelection {
-  kind: "node" | "edge";
+  kind: "node" | "edge" | "frame";
   id: string;
 }
 

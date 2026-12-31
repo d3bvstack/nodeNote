@@ -2,6 +2,7 @@ import { createCanvasView } from "./canvas";
 import type { ProjectExportFile } from "./contracts";
 import { createEdgeInspector } from "./edge-inspector";
 import { createNodeInspector } from "./inspector";
+import { createFrameInspector } from "./frame-inspector";
 import { createOutlineView, type OutlineSelection } from "./outline";
 import { createWorkspace, type WorkspaceState } from "./workspace";
 
@@ -46,6 +47,8 @@ function createRoot(): HTMLElement {
           <div id="canvas-host" hidden>
             <div id="canvas-toolbar" class="canvas-toolbar" hidden>
               <button id="canvas-new-node" class="btn btn-primary" type="button">New Node</button>
+              <button id="canvas-new-frame" class="btn" type="button">New Frame</button>
+              <button id="canvas-auto-layout" class="btn" type="button">Auto-layout</button>
               <button id="canvas-edge-tool" class="btn" type="button" aria-pressed="false">Edge tool</button>
               <button id="canvas-undo" class="btn" type="button">Undo</button>
               <button id="canvas-redo" class="btn" type="button">Redo</button>
@@ -93,6 +96,12 @@ async function bootstrap(): Promise<void> {
   const canvasNewNodeButton = document.getElementById(
     "canvas-new-node",
   ) as HTMLButtonElement;
+  const canvasNewFrameButton = document.getElementById(
+    "canvas-new-frame",
+  ) as HTMLButtonElement;
+  const canvasAutoLayoutButton = document.getElementById(
+    "canvas-auto-layout",
+  ) as HTMLButtonElement;
   const canvasEdgeToolButton = document.getElementById(
     "canvas-edge-tool",
   ) as HTMLButtonElement;
@@ -116,6 +125,11 @@ async function bootstrap(): Promise<void> {
   });
   inspectorHost.append(nodeInspector.element);
 
+  const frameInspector = createFrameInspector({
+    onRenameFrame: (frameId, name) => workspace.renameFrame(frameId, name),
+  });
+  inspectorHost.append(frameInspector.element);
+
   function handleSelect(next: OutlineSelection): void {
     selection = next;
     renderActiveView(workspace.getState());
@@ -125,6 +139,14 @@ async function bootstrap(): Promise<void> {
     const id = await workspace.createNode();
     if (id) {
       selection = { kind: "node", id };
+      renderActiveView(workspace.getState());
+    }
+  }
+
+  async function createFrameAndSelect(): Promise<void> {
+    const id = await workspace.createFrame();
+    if (id) {
+      selection = { kind: "frame", id };
       renderActiveView(workspace.getState());
     }
   }
@@ -198,6 +220,15 @@ async function bootstrap(): Promise<void> {
       }
       return ok;
     },
+    onMoveFrame: (frameId, x, y) => {
+      void workspace.moveFrame(frameId, x, y);
+    },
+    onResizeFrame: (frameId, rect) => {
+      void workspace.resizeFrame(frameId, rect);
+    },
+    onCreateFrame: () => {
+      void createFrameAndSelect();
+    },
     onUndoNode: () => {
       void workspace.undoNodeChange();
     },
@@ -223,6 +254,8 @@ async function bootstrap(): Promise<void> {
     canvasToggleButton.setAttribute("aria-pressed", String(canvasActive));
     outlineToggleButton.setAttribute("aria-pressed", String(!canvasActive));
     canvasNewNodeButton.disabled = !state.activeGraph;
+    canvasNewFrameButton.disabled = !state.activeGraph;
+    canvasAutoLayoutButton.disabled = !state.activeGraph;
     canvasUndoButton.disabled = !state.canUndo;
     canvasRedoButton.disabled = !state.canRedo;
     canvasUndoEdgeButton.disabled = !state.canUndoEdges;
@@ -241,14 +274,29 @@ async function bootstrap(): Promise<void> {
       state.activeGraph,
       selection?.kind === "node" ? selection.id : null,
     );
-    edgeInspector.sync(state.activeGraph, selection, {
-      canUndoEdges: state.canUndoEdges,
-      canRedoEdges: state.canRedoEdges,
-    });
+    edgeInspector.sync(
+      state.activeGraph,
+      selection?.kind === "node" || selection?.kind === "edge" ? selection : null,
+      {
+        canUndoEdges: state.canUndoEdges,
+        canRedoEdges: state.canRedoEdges,
+      },
+    );
+    frameInspector.sync(
+      state.activeGraph,
+      selection?.kind === "frame" ? selection.id : null,
+    );
     if (canvasActive && selection?.kind === "node") {
       edgeInspector.element.hidden = true;
     }
-    inspectorHost.hidden = nodeInspector.element.hidden && edgeInspector.element.hidden;
+    if (selection?.kind === "frame") {
+      edgeInspector.element.hidden = true;
+      nodeInspector.element.hidden = true;
+    }
+    inspectorHost.hidden =
+      nodeInspector.element.hidden &&
+      edgeInspector.element.hidden &&
+      frameInspector.element.hidden;
   }
 
   const select = document.getElementById("project-select") as HTMLSelectElement;
@@ -386,6 +434,12 @@ async function bootstrap(): Promise<void> {
   });
   canvasNewNodeButton.addEventListener("click", () => {
     void createNodeAndSelect();
+  });
+  canvasNewFrameButton.addEventListener("click", () => {
+    void createFrameAndSelect();
+  });
+  canvasAutoLayoutButton.addEventListener("click", () => {
+    void workspace.autoLayout();
   });
   canvasEdgeToolButton.addEventListener("click", () => {
     const next = !canvas.isEdgeToolActive();

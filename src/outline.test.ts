@@ -201,6 +201,52 @@ describe("createOutlineView", () => {
     expect(onSelect).toHaveBeenLastCalledWith({ kind: "node", id: "n3" });
   });
 
+  it("marks the selected frame row and not other frame rows", () => {
+    const view = createOutlineView();
+    const graph = makeGraph();
+    graph.frames.push(
+      { id: "f1", projectId: "p1", name: "Act I", x: 0, y: 0, width: 400, height: 300 },
+      { id: "f2", projectId: "p1", name: "Act II", x: 500, y: 0, width: 200, height: 100 },
+    );
+
+    view.render(graph, { kind: "frame", id: "f2" });
+    const frameRows = rows(view.element).filter((r) => r.dataset.outlineKind === "frame");
+    expect(frameRows).toHaveLength(2);
+    expect(frameRows.find((r) => r.dataset.outlineId === "f2")?.getAttribute("aria-selected")).toBe("true");
+    expect(frameRows.find((r) => r.dataset.outlineId === "f1")?.getAttribute("aria-selected")).toBe("false");
+
+    // A non-frame selection exercises the frame-row selected=false branch.
+    view.render(graph, { kind: "node", id: "n1" });
+    const frameRows2 = rows(view.element).filter((r) => r.dataset.outlineKind === "frame");
+    expect(frameRows2.every((r) => r.getAttribute("aria-selected") === "false")).toBe(true);
+  });
+
+  it("ignores row clicks missing an id or with unknown kind", () => {
+    const onSelect = vi.fn();
+    const view = createOutlineView(onSelect);
+    const graph = makeGraph();
+    graph.frames.push({ id: "f1", projectId: "p1", name: "Act I", x: 0, y: 0, width: 400, height: 300 });
+    view.render(graph, null);
+
+    const ghost = document.createElement("li");
+    ghost.className = "outline-row";
+    ghost.dataset.outlineKind = "node";
+    // no outlineId
+    ghost.textContent = "ghost";
+    view.element.querySelector(".outline-list")!.appendChild(ghost);
+    ghost.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const ghost2 = document.createElement("li");
+    ghost2.className = "outline-row";
+    ghost2.dataset.outlineKind = "unknown";
+    ghost2.dataset.outlineId = "x";
+    ghost2.textContent = "ghost2";
+    view.element.querySelector(".outline-list")!.appendChild(ghost2);
+    ghost2.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("clears the lists when re-rendered with an empty graph", () => {
     const onSelect = vi.fn();
     const view = createOutlineView(onSelect);
@@ -209,8 +255,8 @@ describe("createOutlineView", () => {
     view.render(makeGraph(), { kind: "node", id: "n1" });
     view.render(empty, null);
     expect(rows(view.element)).toHaveLength(0);
-    expect(view.element.querySelectorAll(".outline-empty").length).toBe(2);
-    expect(view.element.querySelector(".outline-count")?.textContent).toBe("0");
+    expect(view.element.querySelectorAll(".outline-empty").length).toBe(3);
+    expect(view.element.querySelectorAll(".outline-count")[0]?.textContent).toBe("0");
   });
 
   it("renders edge rows using id fallback when node titles are missing (lines 143-144)", () => {

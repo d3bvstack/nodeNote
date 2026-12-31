@@ -7,20 +7,30 @@ import { SEEDED_EDGE_TYPES } from "./contracts";
 import {
   applyNodeEdit,
   applyNodeMove,
-  canRedoNodeHistory,
-  canUndoNodeHistory,
   cloneNodes,
   createGraphNode,
-  createNodeHistory,
   editableFieldsOf,
   nodeFieldsEqual,
-  pushNodeHistory,
-  redoNodeHistory,
-  undoNodeHistory,
   type NodeCreateFields,
   type NodeEditFields,
-  type NodeHistory,
 } from "./nodes";
+import {
+  applyFrameRename,
+  applyFrameResize,
+  autoLayoutGraph,
+  canRedoSpatialHistory,
+  canUndoSpatialHistory,
+  cloneFrames,
+  createGroupFrame,
+  createSpatialHistory,
+  frameNestsWithAny,
+  moveFrameWithNodes,
+  pushSpatialHistory,
+  redoSpatialHistory,
+  undoSpatialHistory,
+  type SpatialHistory,
+  type SpatialSlice,
+} from "./frames";
 import {
   applyEdgeEdit,
   applyEdgeTypeEdit,
@@ -98,6 +108,14 @@ export interface Workspace {
   moveNode(id: string, x: number, y: number): Promise<boolean>;
   undoNodeChange(): Promise<void>;
   redoNodeChange(): Promise<void>;
+  createFrame(): Promise<string | null>;
+  renameFrame(id: string, name: string): Promise<boolean>;
+  moveFrame(id: string, x: number, y: number): Promise<boolean>;
+  resizeFrame(
+    id: string,
+    rect: { x: number; y: number; width: number; height: number },
+  ): Promise<boolean>;
+  autoLayout(): Promise<boolean>;
   createEdge(fields: EdgeCreateFields): Promise<string | null>;
   updateEdge(id: string, fields: EdgeEditFields): Promise<boolean>;
   deleteEdge(id: string): Promise<boolean>;
@@ -160,8 +178,8 @@ export function createWorkspace(): Workspace {
     canUndoEdges: false,
     canRedoEdges: false,
   };
-  let nodeHistory: NodeHistory = createNodeHistory();
-  let nodeHistoryGeneration = 0;
+  let spatialHistory: SpatialHistory = createSpatialHistory();
+  let spatialHistoryGeneration = 0;
   let edgeHistory: EdgeHistory = createEdgeHistory();
   let edgeHistoryGeneration = 0;
   let commitChain: Promise<unknown> = Promise.resolve();
@@ -181,8 +199,8 @@ export function createWorkspace(): Workspace {
   }
 
   function resetHistories(): void {
-    nodeHistory = createNodeHistory();
-    nodeHistoryGeneration += 1;
+    spatialHistory = createSpatialHistory();
+    spatialHistoryGeneration += 1;
     edgeHistory = createEdgeHistory();
     edgeHistoryGeneration += 1;
   }
@@ -204,13 +222,13 @@ export function createWorkspace(): Workspace {
   }
 
   function isStaleQueuedCommit(projectId: string | null, generation: number): boolean {
-    return state.activeProjectId !== projectId || nodeHistoryGeneration !== generation;
+    return state.activeProjectId !== projectId || spatialHistoryGeneration !== generation;
   }
 
-  function nodeHistoryFlags(): { canUndo: boolean; canRedo: boolean } {
+  function spatialHistoryFlags(): { canUndo: boolean; canRedo: boolean } {
     return {
-      canUndo: canUndoNodeHistory(nodeHistory),
-      canRedo: canRedoNodeHistory(nodeHistory),
+      canUndo: canUndoSpatialHistory(spatialHistory),
+      canRedo: canRedoSpatialHistory(spatialHistory),
     };
   }
 
@@ -475,16 +493,17 @@ export function createWorkspace(): Workspace {
     setState({ pendingImport: null });
   }
 
-  async function commitNodeChange(
+  async function commitSpatialChange(
     nextNodes: ProjectGraph["nodes"],
-    nextHistory: NodeHistory | null,
+    nextFrames: ProjectGraph["frames"],
+    nextHistory: SpatialHistory | null,
     message: string,
     edgeChanges?: { nextEdges: ProjectGraph["edges"]; nextHistory: EdgeHistory },
   ): Promise<boolean> {
     const graph = state.activeGraph;
     if (!graph) return false;
     const projectId = graph.project.id;
-    const generation = nodeHistoryGeneration;
+    const generation = spatialHistoryGeneration;
     const nextEdges = edgeChanges?.nextEdges ?? graph.edges;
     const nextNodeIds = new Set(nextNodes.map((node) => node.id));
     const nextTypeIds = new Set(graph.edgeTypes.map((type) => type.id));
@@ -505,22 +524,23 @@ export function createWorkspace(): Workspace {
       ...graph,
       nodes: nextNodes,
       edges: nextEdges,
+      frames: nextFrames,
       project: { ...graph.project, updatedAt: new Date().toISOString() },
     };
     try {
       await saveProject(nextGraph);
     } catch {
-      setError("Node change could not be saved.");
+      setError("Change could not be saved.");
       return false;
     }
     if (isStaleQueuedCommit(projectId, generation)) {
       return true;
     }
-    if (nextHistory) nodeHistory = nextHistory;
+    if (nextHistory) spatialHistory = nextHistory;
     if (edgeChanges) edgeHistory = edgeChanges.nextHistory;
     setState({
       activeGraph: nextGraph,
-      ...nodeHistoryFlags(),
+      ...spatialHistoryFlags(),
       ...edgeHistoryFlags(),
       alert: { kind: "status", message },
     });
@@ -529,7 +549,7 @@ export function createWorkspace(): Workspace {
 
   async function createNode(fields?: NodeCreateFields): Promise<string | null> {
     const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = nodeHistoryGeneration;
+    const queuedGeneration = spatialHistoryGeneration;
     return enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return null;
       const graph = state.activeGraph;
@@ -540,9 +560,12 @@ export function createWorkspace(): Workspace {
       const offset = graph.nodes.length * 24;
       const node = createGraphNode(graph.project.id, fields, { x: offset, y: offset });
       const nextNodes = [...cloneNodes(graph.nodes), node];
-      const saved = await commitNodeChange(
+      const before: SpatialSlice = { nodes: graph.nodes, frames: graph.frames };
+      const after: SpatialSlice = { nodes: nextNodes, frames: graph.frames };
+      const saved = await commitSpatialChange(
         nextNodes,
-        pushNodeHistory(nodeHistory, "Create node", graph.nodes, nextNodes),
+        graph.frames,
+        pushSpatialHistory(spatialHistory, "Create node", before, after),
         `Created node "${node.title}".`,
       );
       return saved ? node.id : null;
@@ -581,7 +604,7 @@ export function createWorkspace(): Workspace {
     confirmedTitles?: readonly string[],
   ): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = nodeHistoryGeneration;
+    const queuedGeneration = spatialHistoryGeneration;
     return enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
@@ -624,20 +647,25 @@ export function createWorkspace(): Workspace {
             ),
           }
         : undefined;
-      const nextNodeHistory = nodesChanged
-        ? pushNodeHistory(nodeHistory, "Edit node", graph.nodes, nextNodes)
+      const nextSpatialHistory = nodesChanged
+        ? pushSpatialHistory(
+            spatialHistory,
+            "Edit node",
+            { nodes: graph.nodes, frames: graph.frames },
+            { nodes: nextNodes, frames: graph.frames },
+          )
         : null;
       const message =
         edgesChanged && !nodesChanged
           ? `Synced mentions for "${existing.title}".`
           : `Saved node "${updated.title}".`;
-      return commitNodeChange(nextNodes, nextNodeHistory, message, edgeChanges);
+      return commitSpatialChange(nextNodes, graph.frames, nextSpatialHistory, message, edgeChanges);
     });
   }
 
   async function moveNode(id: string, x: number, y: number): Promise<boolean> {
     const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = nodeHistoryGeneration;
+    const queuedGeneration = spatialHistoryGeneration;
     return enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
       const graph = state.activeGraph;
@@ -659,9 +687,15 @@ export function createWorkspace(): Workspace {
       }
       const moved = applyNodeMove(existing, x, y);
       const nextNodes = graph.nodes.map((node) => (node.id === id ? moved : node));
-      return commitNodeChange(
+      return commitSpatialChange(
         nextNodes,
-        pushNodeHistory(nodeHistory, "Move node", graph.nodes, nextNodes),
+        graph.frames,
+        pushSpatialHistory(
+          spatialHistory,
+          "Move node",
+          { nodes: graph.nodes, frames: graph.frames },
+          { nodes: nextNodes, frames: graph.frames },
+        ),
         `Moved node "${moved.title}".`,
       );
     });
@@ -669,23 +703,222 @@ export function createWorkspace(): Workspace {
 
   async function undoNodeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = nodeHistoryGeneration;
+    const queuedGeneration = spatialHistoryGeneration;
     await enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return;
-      const result = undoNodeHistory(nodeHistory);
+      const result = undoSpatialHistory(spatialHistory);
       if (!result) return;
-      await commitNodeChange(result.nodes, result.history, `Undo: ${result.label}.`);
+      await commitSpatialChange(
+        result.slice.nodes,
+        result.slice.frames,
+        result.history,
+        `Undo: ${result.label}.`,
+      );
     });
   }
 
   async function redoNodeChange(): Promise<void> {
     const queuedProjectId = state.activeProjectId;
-    const queuedGeneration = nodeHistoryGeneration;
+    const queuedGeneration = spatialHistoryGeneration;
     await enqueueCommit(async () => {
       if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return;
-      const result = redoNodeHistory(nodeHistory);
+      const result = redoSpatialHistory(spatialHistory);
       if (!result) return;
-      await commitNodeChange(result.nodes, result.history, `Redo: ${result.label}.`);
+      await commitSpatialChange(
+        result.slice.nodes,
+        result.slice.frames,
+        result.history,
+        `Redo: ${result.label}.`,
+      );
+    });
+  }
+
+  async function createFrame(): Promise<string | null> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = spatialHistoryGeneration;
+    return enqueueCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return null;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to create a frame in.");
+        return null;
+      }
+      const baseOffset = graph.frames.length * 24;
+      let frame = createGroupFrame(graph.project.id, {
+        x: 40 + baseOffset,
+        y: 40 + baseOffset,
+        width: 280,
+        height: 180,
+      });
+      for (let attempt = 0; attempt < 200 && frameNestsWithAny(frame, graph.frames); attempt += 1) {
+        frame = { ...frame, x: frame.x + 40, y: frame.y + 40 };
+      }
+      if (frameNestsWithAny(frame, graph.frames)) {
+        setError("Could not place a non-nested frame.");
+        return null;
+      }
+      const nextFrames = [...cloneFrames(graph.frames), frame];
+      const saved = await commitSpatialChange(
+        graph.nodes,
+        nextFrames,
+        pushSpatialHistory(
+          spatialHistory,
+          "Create frame",
+          { nodes: graph.nodes, frames: graph.frames },
+          { nodes: graph.nodes, frames: nextFrames },
+        ),
+        `Created frame "${frame.name}".`,
+      );
+      return saved ? frame.id : null;
+    });
+  }
+
+  async function renameFrame(id: string, name: string): Promise<boolean> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = spatialHistoryGeneration;
+    return enqueueCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to rename a frame in.");
+        return false;
+      }
+      const existing = graph.frames.find((frame) => frame.id === id);
+      if (!existing) {
+        setError("Frame not found.");
+        return false;
+      }
+      const renamed = applyFrameRename(existing, name);
+      if (renamed.name === existing.name) return false;
+      const nextFrames = graph.frames.map((frame) => (frame.id === id ? renamed : frame));
+      return commitSpatialChange(
+        graph.nodes,
+        nextFrames,
+        pushSpatialHistory(
+          spatialHistory,
+          "Rename frame",
+          { nodes: graph.nodes, frames: graph.frames },
+          { nodes: graph.nodes, frames: nextFrames },
+        ),
+        `Renamed frame "${renamed.name}".`,
+      );
+    });
+  }
+
+  async function moveFrame(id: string, x: number, y: number): Promise<boolean> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = spatialHistoryGeneration;
+    return enqueueCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to move a frame in.");
+        return false;
+      }
+      let moved;
+      try {
+        moved = moveFrameWithNodes(graph.frames, graph.nodes, id, x, y);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Frame could not be moved.");
+        return false;
+      }
+      if (!moved.changed) return false;
+      const frame = moved.frames.find((candidate) => candidate.id === id);
+      if (frame && frameNestsWithAny(frame, moved.frames, id)) {
+        setError("Frames cannot nest.");
+        return false;
+      }
+      return commitSpatialChange(
+        moved.nodes,
+        moved.frames,
+        pushSpatialHistory(
+          spatialHistory,
+          "Move frame",
+          { nodes: graph.nodes, frames: graph.frames },
+          { nodes: moved.nodes, frames: moved.frames },
+        ),
+        `Moved frame "${frame?.name ?? id}".`,
+      );
+    });
+  }
+
+  async function resizeFrame(
+    id: string,
+    rect: { x: number; y: number; width: number; height: number },
+  ): Promise<boolean> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = spatialHistoryGeneration;
+    return enqueueCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to resize a frame in.");
+        return false;
+      }
+      const existing = graph.frames.find((frame) => frame.id === id);
+      if (!existing) {
+        setError("Frame not found.");
+        return false;
+      }
+      let resized;
+      try {
+        resized = applyFrameResize(existing, rect);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Frame could not be resized.");
+        return false;
+      }
+      if (
+        resized.x === existing.x &&
+        resized.y === existing.y &&
+        resized.width === existing.width &&
+        resized.height === existing.height
+      ) {
+        return false;
+      }
+      if (frameNestsWithAny(resized, graph.frames, id)) {
+        setError("Frames cannot nest.");
+        return false;
+      }
+      const nextFrames = graph.frames.map((frame) => (frame.id === id ? resized : frame));
+      return commitSpatialChange(
+        graph.nodes,
+        nextFrames,
+        pushSpatialHistory(
+          spatialHistory,
+          "Resize frame",
+          { nodes: graph.nodes, frames: graph.frames },
+          { nodes: graph.nodes, frames: nextFrames },
+        ),
+        `Resized frame "${resized.name}".`,
+      );
+    });
+  }
+
+  async function autoLayout(): Promise<boolean> {
+    const queuedProjectId = state.activeProjectId;
+    const queuedGeneration = spatialHistoryGeneration;
+    return enqueueCommit(async () => {
+      if (isStaleQueuedCommit(queuedProjectId, queuedGeneration)) return false;
+      const graph = state.activeGraph;
+      if (!graph) {
+        setError("No active project to auto-layout.");
+        return false;
+      }
+      const result = autoLayoutGraph({ nodes: graph.nodes, frames: graph.frames });
+      if (!result.changed) {
+        return false;
+      }
+      return commitSpatialChange(
+        result.nodes,
+        result.frames,
+        pushSpatialHistory(
+          spatialHistory,
+          "Auto-layout",
+          { nodes: graph.nodes, frames: graph.frames },
+          { nodes: result.nodes, frames: result.frames },
+        ),
+        "Auto-layout applied.",
+      );
     });
   }
 
@@ -715,7 +948,7 @@ export function createWorkspace(): Workspace {
         orphanedEdges.map((edge) => edge.typeId).filter((id) => !typeIds.has(id)),
       );
       const redoRestores = [...missingNodeIds].some((id) =>
-        nodeHistory.future.some((entry) => entry.after.some((node) => node.id === id)),
+        spatialHistory.future.some((entry) => entry.after.nodes.some((node) => node.id === id)),
       );
       const instruction =
         missingNodeIds.size > 0 && missingTypeIds.size === 0
@@ -976,6 +1209,11 @@ export function createWorkspace(): Workspace {
     moveNode,
     undoNodeChange,
     redoNodeChange,
+    createFrame,
+    renameFrame,
+    moveFrame,
+    resizeFrame,
+    autoLayout,
     createEdge,
     updateEdge,
     deleteEdge,

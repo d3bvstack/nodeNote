@@ -1,5 +1,12 @@
 import type { EdgeAnchor, EdgeSide, GraphEdge, GraphNode, ProjectGraph } from "./contracts";
 import type { EdgeCreateFields, EdgeEditFields } from "./edges";
+import {
+  DEFAULT_NODE_HEIGHT,
+  DEFAULT_NODE_WIDTH,
+  isNodeInsideFrame,
+  MIN_FRAME_HEIGHT,
+  MIN_FRAME_WIDTH,
+} from "./frames";
 import type { OutlineSelection } from "./outline";
 import { createEl } from "./dom";
 import { STATUS_LABELS, presetBadgeClass } from "./node-display";
@@ -27,6 +34,12 @@ export interface CanvasHandlers {
   onCreateEdge?: (fields: EdgeCreateFields) => Promise<string | null> | string | null | void;
   onUpdateEdge?: (edgeId: string, fields: EdgeEditFields) => Promise<boolean> | boolean | void;
   onDeleteEdge?: (edgeId: string) => Promise<boolean> | boolean | void;
+  onMoveFrame?: (frameId: string, x: number, y: number) => void;
+  onResizeFrame?: (
+    frameId: string,
+    rect: { x: number; y: number; width: number; height: number },
+  ) => void;
+  onCreateFrame?: () => void;
   onUndoNode?: () => void;
   onRedoNode?: () => void;
   onUndoEdge?: () => void;
@@ -433,6 +446,29 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   let edgeToolSourceId: string | null = null;
   let edgeToolSourceAnchor: EdgeAnchor | null = null;
   let handleDrag: HandleDrag | null = null;
+  let frameDrag: {
+    frameId: string;
+    pointerId: number | null;
+    startClientX: number;
+    startClientY: number;
+    startX: number;
+    startY: number;
+    lastClientX: number;
+    lastClientY: number;
+    moved: boolean;
+    containedNodeIds: string[];
+    nodeStartPositions: Map<string, { x: number; y: number }>;
+  } | null = null;
+  let frameResizeDrag: {
+    frameId: string;
+    pointerId: number | null;
+    startClientX: number;
+    startClientY: number;
+    startRect: { x: number; y: number; width: number; height: number };
+    lastClientX: number;
+    lastClientY: number;
+    moved: boolean;
+  } | null = null;
   let spaceHeld = false;
 
   function applyViewTransform(): void {
@@ -454,6 +490,16 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     return target.closest<HTMLElement>(".canvas-edge");
   }
 
+  function frameFromTarget(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    return target.closest<HTMLElement>(".canvas-frame");
+  }
+
+  function frameResizeHandleFromTarget(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    return target.closest<HTMLElement>(".canvas-frame-resize");
+  }
+
   function connectHandleFromTarget(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof Element)) return null;
     return target.closest<HTMLElement>(".canvas-node-connect");
@@ -471,6 +517,14 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     return (
       Array.from(world.querySelectorAll<SVGGElement>(".canvas-edge")).find(
         (node) => node.dataset.edgeId === edgeId,
+      ) ?? null
+    );
+  }
+
+  function findFrameEl(frameId: string): HTMLElement | null {
+    return (
+      Array.from(world.querySelectorAll<HTMLElement>(".canvas-frame")).find(
+        (el) => el.dataset.frameId === frameId,
       ) ?? null
     );
   }
@@ -696,6 +750,38 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     } catch {
       void 0;
     }
+  }
+
+  function buildFrameElements(
+    graph: ProjectGraph,
+    selection: OutlineSelection | null,
+  ): HTMLElement[] {
+    return graph.frames.map((frame) => {
+      const selected = selection?.kind === "frame" && selection.id === frame.id;
+      const el = createEl("div", "canvas-frame");
+      if (selected) el.classList.add("canvas-frame-selected");
+      el.dataset.frameId = frame.id;
+      el.dataset.selected = String(selected);
+      el.style.left = `${finiteOrZero(frame.x)}px`;
+      el.style.top = `${finiteOrZero(frame.y)}px`;
+      el.style.width = `${Math.max(0, finiteOrZero(frame.width))}px`;
+      el.style.height = `${Math.max(0, finiteOrZero(frame.height))}px`;
+      el.setAttribute("role", "group");
+      el.setAttribute("aria-label", `Frame ${frame.name}`);
+      el.setAttribute("aria-selected", String(selected));
+
+      const label = createEl("div", "canvas-frame-label", frame.name);
+      const resize = createEl("button", "canvas-frame-resize");
+      resize.type = "button";
+      resize.dataset.frameId = frame.id;
+      resize.dataset.resizeHandle = "true";
+      resize.tabIndex = 0;
+      resize.setAttribute("aria-label", `Resize frame ${frame.name}`);
+      resize.title = "Resize frame (arrow keys)";
+
+      el.append(label, resize);
+      return el;
+    });
   }
 
   function ensureEdgeLayer(): SVGSVGElement {
@@ -1020,6 +1106,8 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       nodeDrag = null;
       connectDrag = null;
       handleDrag = null;
+      frameDrag = null;
+      frameResizeDrag = null;
       return;
     }
 
@@ -1040,6 +1128,8 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       nodeDrag = null;
       panDrag = null;
       connectDrag = null;
+      frameDrag = null;
+      frameResizeDrag = null;
       if (connectSourceId) cancelConnect();
       return;
     }
@@ -1104,9 +1194,67 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         moved: false,
       };
       panDrag = null;
+      frameDrag = null;
+      frameResizeDrag = null;
       capturePointer(event);
       handlers?.onSelect?.({ kind: "node", id: nodeId });
       return;
+    }
+
+    const frameResizeHandle = frameResizeHandleFromTarget(target);
+    const frameEl = frameResizeHandle ? frameFromTarget(frameResizeHandle) : frameFromTarget(target);
+    if (frameEl?.dataset.frameId) {
+      const frameId = frameEl.dataset.frameId;
+      const frame = (lastGraph?.frames ?? []).find((candidate) => candidate.id === frameId);
+      if (frame) {
+        event.preventDefault();
+        if (connectSourceId && connectClickArmed && !connectDrag) {
+          cancelConnect();
+        }
+        capturePointer(event);
+        handlers?.onSelect?.({ kind: "frame", id: frameId });
+        if (frameResizeHandle) {
+          frameResizeDrag = {
+            frameId,
+            pointerId: typeof event.pointerId === "number" ? event.pointerId : null,
+            startClientX: x,
+            startClientY: y,
+            startRect: { x: frame.x, y: frame.y, width: frame.width, height: frame.height },
+            lastClientX: x,
+            lastClientY: y,
+            moved: false,
+          };
+          frameDrag = null;
+        } else {
+          const containedNodeIds = (lastGraph?.nodes ?? [])
+            .filter((node) =>
+              isNodeInsideFrame(node, frame, { width: DEFAULT_NODE_WIDTH, height: DEFAULT_NODE_HEIGHT }),
+            )
+            .map((node) => node.id);
+          const nodeStartPositions = new Map<string, { x: number; y: number }>();
+          for (const nodeId of containedNodeIds) {
+            const node = lastNodes.get(nodeId);
+            if (node) nodeStartPositions.set(nodeId, { ...node });
+          }
+          frameDrag = {
+            frameId,
+            pointerId: typeof event.pointerId === "number" ? event.pointerId : null,
+            startClientX: x,
+            startClientY: y,
+            startX: frame.x,
+            startY: frame.y,
+            lastClientX: x,
+            lastClientY: y,
+            moved: false,
+            containedNodeIds,
+            nodeStartPositions,
+          };
+          frameResizeDrag = null;
+        }
+        nodeDrag = null;
+        panDrag = null;
+        return;
+      }
     }
 
     if (connectSourceId && connectClickArmed && !connectDrag) {
@@ -1115,6 +1263,8 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     capturePointer(event);
     panDrag = { startClientX: x, startClientY: y, startPanX: pan.x, startPanY: pan.y };
     nodeDrag = null;
+    frameDrag = null;
+    frameResizeDrag = null;
   });
 
   function edgeById(edgeId: string): GraphEdge | null {
@@ -1223,6 +1373,49 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       return;
     }
 
+    if (frameResizeDrag) {
+      frameResizeDrag.lastClientX = x;
+      frameResizeDrag.lastClientY = y;
+      const dx = (x - frameResizeDrag.startClientX) / zoom;
+      const dy = (y - frameResizeDrag.startClientY) / zoom;
+      if (Math.hypot(x - frameResizeDrag.startClientX, y - frameResizeDrag.startClientY) > DRAG_THRESHOLD_PX) {
+        frameResizeDrag.moved = true;
+      }
+      const nextWidth = Math.max(MIN_FRAME_WIDTH, frameResizeDrag.startRect.width + dx);
+      const nextHeight = Math.max(MIN_FRAME_HEIGHT, frameResizeDrag.startRect.height + dy);
+      const frameEl = findFrameEl(frameResizeDrag.frameId);
+      if (frameEl) {
+        frameEl.style.width = `${nextWidth}px`;
+        frameEl.style.height = `${nextHeight}px`;
+      }
+      return;
+    }
+
+    if (frameDrag) {
+      frameDrag.lastClientX = x;
+      frameDrag.lastClientY = y;
+      const dx = (x - frameDrag.startClientX) / zoom;
+      const dy = (y - frameDrag.startClientY) / zoom;
+      if (Math.hypot(x - frameDrag.startClientX, y - frameDrag.startClientY) > DRAG_THRESHOLD_PX) {
+        frameDrag.moved = true;
+      }
+      if (frameDrag.moved) {
+        const frameEl = findFrameEl(frameDrag.frameId);
+        if (frameEl) {
+          frameEl.style.left = `${frameDrag.startX + dx}px`;
+          frameEl.style.top = `${frameDrag.startY + dy}px`;
+        }
+        for (const nodeId of frameDrag.containedNodeIds) {
+          const start = frameDrag.nodeStartPositions.get(nodeId);
+          const card = findCard(nodeId);
+          if (!start || !card) continue;
+          card.style.left = `${start.x + dx}px`;
+          card.style.top = `${start.y + dy}px`;
+        }
+      }
+      return;
+    }
+
     if (edgeToolActive && edgeToolSourceId && !panDrag) {
       updateEdgeToolPreview(x, y);
       const targetId = cardIdAtPoint(x, y);
@@ -1267,6 +1460,45 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
   }
 
   viewport.addEventListener("pointerup", (event) => {
+    if (frameResizeDrag) {
+      const drag = frameResizeDrag;
+      frameResizeDrag = null;
+      releasePointer(drag.pointerId);
+      const { x, y } = eventOrLastPoint(event, drag);
+      const dx = (x - drag.startClientX) / zoom;
+      const dy = (y - drag.startClientY) / zoom;
+      if (drag.moved || Math.hypot(x - drag.startClientX, y - drag.startClientY) > DRAG_THRESHOLD_PX) {
+        const width = Math.max(MIN_FRAME_WIDTH, drag.startRect.width + dx);
+        const height = Math.max(MIN_FRAME_HEIGHT, drag.startRect.height + dy);
+        lastMutationDomain = "node";
+        void Promise.resolve(
+          handlers?.onResizeFrame?.(drag.frameId, {
+            x: drag.startRect.x,
+            y: drag.startRect.y,
+            width,
+            height,
+          }),
+        ).catch(() => undefined);
+      }
+      return;
+    }
+
+    if (frameDrag) {
+      const drag = frameDrag;
+      frameDrag = null;
+      releasePointer(drag.pointerId);
+      const { x, y } = eventOrLastPoint(event, drag);
+      const dx = (x - drag.startClientX) / zoom;
+      const dy = (y - drag.startClientY) / zoom;
+      if (drag.moved || Math.hypot(x - drag.startClientX, y - drag.startClientY) > DRAG_THRESHOLD_PX) {
+        lastMutationDomain = "node";
+        void Promise.resolve(
+          handlers?.onMoveFrame?.(drag.frameId, drag.startX + dx, drag.startY + dy),
+        ).catch(() => undefined);
+      }
+      return;
+    }
+
     if (handleDrag) {
       const drag = handleDrag;
       handleDrag = null;
@@ -1352,6 +1584,12 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       const pointerId = handleDrag.pointerId;
       handleDrag = null;
       releasePointer(pointerId);
+    }
+    if (frameDrag) {
+      frameDrag = null;
+    }
+    if (frameResizeDrag) {
+      frameResizeDrag = null;
     }
     if (connectDrag) {
       const pointerId = connectDrag.pointerId;
@@ -1450,7 +1688,7 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
     const undoDomain: "node" | "edge" =
       lastSelection?.kind === "edge"
         ? "edge"
-        : lastSelection?.kind === "node"
+        : lastSelection?.kind === "node" || lastSelection?.kind === "frame"
           ? "node"
           : (lastMutationDomain ?? "node");
     if (meta && lower === "z") {
@@ -1474,6 +1712,12 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         armConnectClick(sourceId);
         return;
       }
+    }
+
+    if ((key === "g" || key === "G") && !meta && !event.altKey && !connectSourceId) {
+      event.preventDefault();
+      handlers?.onCreateFrame?.();
+      return;
     }
 
     if ((key === "e" || key === "E") && !meta && !event.altKey && !connectSourceId) {
@@ -1537,18 +1781,55 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       return;
     }
 
-    if (isArrowKey(key)) {
-      const nodeId = card?.dataset.nodeId ?? (lastSelection?.kind === "node" ? lastSelection.id : null);
-      if (!nodeId) return;
-      const node = lastNodes.get(nodeId);
-      if (!node) return;
-      const step = event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
-      const dx = key === "ArrowLeft" ? -step : key === "ArrowRight" ? step : 0;
-      const dy = key === "ArrowUp" ? -step : key === "ArrowDown" ? step : 0;
+    const frameEl = frameFromTarget(event.target);
+    if (frameEl?.dataset.frameId && (key === "Enter" || isSpace)) {
       event.preventDefault();
-      lastMutationDomain = "node";
-      handlers?.onMoveNode?.(nodeId, node.x + dx, node.y + dy);
+      handlers?.onSelect?.({ kind: "frame", id: frameEl.dataset.frameId });
       return;
+    }
+
+    if (isArrowKey(key)) {
+      const resizeHandle = frameResizeHandleFromTarget(event.target);
+      if (resizeHandle?.dataset.frameId) {
+        const frameId = resizeHandle.dataset.frameId;
+        const frame = (lastGraph?.frames ?? []).find((candidate) => candidate.id === frameId);
+        if (!frame) return;
+        const step = event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
+        const dx = key === "ArrowLeft" ? -step : key === "ArrowRight" ? step : 0;
+        const dy = key === "ArrowUp" ? -step : key === "ArrowDown" ? step : 0;
+        const width = Math.max(MIN_FRAME_WIDTH, frame.width + dx);
+        const height = Math.max(MIN_FRAME_HEIGHT, frame.height + dy);
+        event.preventDefault();
+        lastMutationDomain = "node";
+        handlers?.onResizeFrame?.(frameId, { x: frame.x, y: frame.y, width, height });
+        return;
+      }
+
+      const nodeId = card?.dataset.nodeId ?? (lastSelection?.kind === "node" ? lastSelection.id : null);
+      if (nodeId) {
+        const node = lastNodes.get(nodeId);
+        if (!node) return;
+        const step = event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
+        const dx = key === "ArrowLeft" ? -step : key === "ArrowRight" ? step : 0;
+        const dy = key === "ArrowUp" ? -step : key === "ArrowDown" ? step : 0;
+        event.preventDefault();
+        lastMutationDomain = "node";
+        handlers?.onMoveNode?.(nodeId, node.x + dx, node.y + dy);
+        return;
+      }
+
+      const frameId = frameFromTarget(event.target)?.dataset.frameId ?? (lastSelection?.kind === "frame" ? lastSelection.id : null);
+      if (frameId) {
+        const frame = (lastGraph?.frames ?? []).find((candidate) => candidate.id === frameId);
+        if (!frame) return;
+        const step = event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
+        const dx = key === "ArrowLeft" ? -step : key === "ArrowRight" ? step : 0;
+        const dy = key === "ArrowUp" ? -step : key === "ArrowDown" ? step : 0;
+        event.preventDefault();
+        lastMutationDomain = "node";
+        handlers?.onMoveFrame?.(frameId, frame.x + dx, frame.y + dy);
+        return;
+      }
     }
 
     if (key === "+" || key === "=" || key === "-" || key === "_" || key === "0") {
@@ -1597,17 +1878,21 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
       const active = document.activeElement;
       let focusedNodeId: string | null = null;
       let focusedEdgeId: string | null = null;
+      let focusedFrameId: string | null = null;
       if (active instanceof Element && element.contains(active)) {
         focusedNodeId =
           active.closest<HTMLElement>(".canvas-node-card")?.dataset.nodeId ?? null;
         focusedEdgeId =
           active.closest<SVGGElement>(".canvas-edge")?.dataset.edgeId ?? null;
+        focusedFrameId =
+          active.closest<HTMLElement>(".canvas-frame")?.dataset.frameId ?? null;
       }
 
       lastSelection = selection;
       lastGraph = graph;
       const nodes = graph?.nodes ?? [];
       const edges = graph?.edges ?? [];
+      const frames = graph?.frames ?? [];
       lastNodes = new Map(
         nodes.map((node) => [
           node.id,
@@ -1624,13 +1909,16 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
 
       const selectedNodeId = selection?.kind === "node" ? selection.id : null;
       const selectedEdgeId = selection?.kind === "edge" ? selection.id : null;
+      const selectedFrameId = selection?.kind === "frame" ? selection.id : null;
       const selectedEdgeExists = selectedEdgeId !== null && edges.some((e) => e.id === selectedEdgeId);
+      const selectedFrameExists = selectedFrameId !== null && frames.some((f) => f.id === selectedFrameId);
 
       const tabbableNodeId =
         selectedNodeId !== null && nodes.some((node) => node.id === selectedNodeId)
           ? selectedNodeId
           : (nodes[0]?.id ?? null);
       const edgeTabbableId = selectedEdgeExists ? selectedEdgeId : null;
+      const frameTabbableId = selectedFrameExists ? selectedFrameId : null;
 
       const cards = nodes.map((node) => {
         const selected = node.id === selectedNodeId;
@@ -1665,7 +1953,13 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
         return card;
       });
 
+      const frameElements = graph ? buildFrameElements(graph, selection) : [];
+      for (const frameEl of frameElements) {
+        frameEl.tabIndex = frameTabbableId && frameEl.dataset.frameId === frameTabbableId ? 0 : -1;
+      }
+
       const children: (SVGSVGElement | HTMLElement)[] = [];
+      children.push(...frameElements);
       if (graph && (nodes.length > 0 || edges.length > 0)) {
         const edgeLayer = buildEdgeLayer(graph, selection);
         for (const group of Array.from(edgeLayer.querySelectorAll<SVGGElement>(".canvas-edge"))) {
@@ -1690,6 +1984,14 @@ export function createCanvasView(handlers?: CanvasHandlers): CanvasView {
           const restoredEdge = findEdgeGroup(focusedEdgeId ?? selection.id);
           if (restoredEdge) {
             restoredEdge.focus();
+            return true;
+          }
+        }
+
+        if (selection?.kind === "frame") {
+          const restoredFrame = findFrameEl(focusedFrameId ?? selection.id) ?? findFrameEl(selection.id);
+          if (restoredFrame) {
+            restoredFrame.focus();
             return true;
           }
         }

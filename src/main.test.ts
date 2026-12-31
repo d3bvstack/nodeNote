@@ -1222,4 +1222,23 @@ describe("main bootstrap", () => {
     vi.doUnmock("./canvas");
     vi.doUnmock("./edge-inspector");
   });
+
+  it("creates a frame from the canvas toolbar and selects it", async () => {
+    vi.resetModules();
+    document.body.innerHTML = "";
+    await import("./main");
+    await flush();
+
+    document.getElementById("new-project")!.click();
+    await flush();
+
+    const newFrame = document.getElementById("canvas-new-frame") as HTMLButtonElement;
+    expect(newFrame.disabled).toBe(false);
+    newFrame.click();
+    await flush();
+
+    const frameInspector = document.querySelector<HTMLElement>(".frame-inspector");
+    expect(frameInspector?.hidden).toBe(false);
+    expect(document.getElementById("frame-name")).not.toBeNull();
+  });
 });

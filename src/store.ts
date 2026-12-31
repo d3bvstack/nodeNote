@@ -216,7 +216,9 @@ function hasFrameBounds(frame: Record<string, unknown>): boolean {
   return (
     hasFinitePosition(frame) &&
     isFiniteNumber(frame.width) &&
-    isFiniteNumber(frame.height)
+    isFiniteNumber(frame.height) &&
+    frame.width > 0 &&
+    frame.height > 0
   );
 }
 

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-30T23:44:07.173Z",
+  "updated_at": "2026-12-31T15:16:59.390Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -1934,6 +1934,47 @@
       "verdict": "PASS",
       "log_ref": null,
       "summary": "VER PASS"
+    },
+    "ver-10": {
+      "id": "ver-10",
+      "parent": null,
+      "status": "FAIL",
+      "obj": "Adversarial review current working-tree diff against nodeNote issue #10 (Group frames + on-demand auto-layout). Verdict on acceptance criteria and defects.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        ".opencode/**",
+        "specs/**",
+        ".agent/**"
+      ],
+      "refs": [
+        "https://github.com/d3bvstack/nodeNote/issues/10",
+        "spec:node-graph@v2",
+        "ctr:graph@v2",
+        "design:node-graph/dec-017-canvas-spatial-model-and-grouping",
+        "git:working-tree",
+        "artifact:/tmp/opencode/issue10-full.diff",
+        "path:src/frames.ts",
+        "path:src/frame-inspector.ts",
+        "path:src/canvas.ts",
+        "path:src/workspace.ts",
+        "path:src/main.ts",
+        "path:src/outline.ts",
+        "path:src/store.ts",
+        "path:src/styles.css",
+        "path:src/canvas-frames.test.ts",
+        "path:src/frames.test.ts",
+        "path:src/frame-inspector.test.ts",
+        "path:src/workspace-frames.test.ts",
+        "path:src/outline.test.ts",
+        "path:src/canvas.test.ts",
+        "path:src/store.test.ts"
+      ],
+      "verify": "none",
+      "receipt": null,
+      "verdict": "FAIL",
+      "log_ref": null,
+      "summary": "VER FAIL"
     }
   }
 }

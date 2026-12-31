@@ -1055,7 +1055,7 @@ describe("createCanvasView edges", () => {
         },
       ],
     };
-    const onSelect = vi.fn((selection: { kind: "node" | "edge"; id: string }) => {
+    const onSelect = vi.fn((selection: { kind: "node" | "edge" | "frame"; id: string }) => {
       if (selection.kind === "edge" && selection.id === "e-new") {
         view.render(graphWithNew, selection);
       }

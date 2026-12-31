@@ -303,4 +303,20 @@ describe("createEdgeInspector", () => {
     const firstCall = (onCreateEdge.mock.calls[0] as unknown[])[0] as { properties: Record<string, unknown> };
     expect(firstCall.properties).toEqual({ k: "" });
   });
+
+  it("covers property-row key fallback when key input is missing", async () => {
+    const onCreateEdge = vi.fn(async () => "e3");
+    const inspector = createEdgeInspector({ onCreateEdge });
+    document.body.append(inspector.element);
+
+    const graph = makeGraph();
+    inspector.sync(graph, { kind: "node", id: "n1" });
+    inspector.element.querySelector<HTMLButtonElement>(".outline-add-edge-property")!.click();
+    const row = inspector.element.querySelector<HTMLElement>(".edge-property-row")!;
+    row.querySelector(".property-key")!.remove();
+    inspector.element.querySelector<HTMLButtonElement>(".outline-create-edge")!.click();
+    await vi.waitFor(() => expect(onCreateEdge).toHaveBeenCalled());
+    const payload = (onCreateEdge.mock.calls[0] as unknown[])[0] as { properties: Record<string, unknown> };
+    expect(payload.properties).toEqual({});
+  });
 });

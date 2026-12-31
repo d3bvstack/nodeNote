@@ -12,7 +12,7 @@ import { createEl } from "./dom";
 import { STATUS_LABELS, presetBadgeClass } from "./node-display";
 
 export interface OutlineSelection {
-  kind: "node" | "edge";
+  kind: "node" | "edge" | "frame";
   id: string;
 }
 
@@ -125,6 +125,14 @@ function edgeRow(
   return row("edge", edge.id, pair, meta, selection?.kind === "edge" && selection.id === edge.id);
 }
 
+function frameRow(
+  frame: { id: string; name: string; width: number; height: number },
+  selection: OutlineSelection | null,
+): HTMLLIElement {
+  const meta = [badge(`${Math.round(frame.width)}×${Math.round(frame.height)}`, "badge-edge-type")];
+  return row("frame", frame.id, frame.name, meta, selection?.kind === "frame" && selection.id === frame.id);
+}
+
 function outlineSection(title: string, emptyText: string, rows: HTMLLIElement[]): HTMLElement {
   const section = createEl("div", "outline-section");
   section.append(sectionHeading(title, rows.length));
@@ -194,7 +202,7 @@ export function createOutlineView(
     const rowEl = target.closest<HTMLElement>(".outline-row");
     const kind = rowEl?.dataset.outlineKind;
     const id = rowEl?.dataset.outlineId;
-    if (!rowEl || (kind !== "node" && kind !== "edge") || !id) return;
+    if (!rowEl || (kind !== "node" && kind !== "edge" && kind !== "frame") || !id) return;
     onSelect?.({ kind, id });
   });
 
@@ -207,6 +215,7 @@ export function createOutlineView(
 
       const nodes = graph?.nodes ?? [];
       const edges = graph?.edges ?? [];
+      const frames = graph?.frames ?? [];
       const titles = new Map(nodes.map((node) => [node.id, node.title]));
       const edgeTypeNames = new Map(
         (graph?.edgeTypes ?? []).map((type) => [type.id, type.name]),
@@ -222,20 +231,30 @@ export function createOutlineView(
         "No Edges yet",
         edges.map((edge) => edgeRow(edge, titles, edgeTypeNames, selection)),
       );
+      const framesSection = outlineSection(
+        "Frames",
+        "No Frames yet",
+        frames.map((frame) => frameRow(frame, selection)),
+      );
 
       if (!hasExternalNodeInspector) {
         nodeInspector.sync(graph, selection?.kind === "node" ? selection.id : null);
       }
       if (!hasExternalEdgeInspector) {
-        edgeInspector.sync(graph, selection, {
-          canUndoEdges: options?.canUndoEdges,
-          canRedoEdges: options?.canRedoEdges,
-        });
+        edgeInspector.sync(
+          graph,
+          selection?.kind === "node" || selection?.kind === "edge" ? selection : null,
+          {
+            canUndoEdges: options?.canUndoEdges,
+            canRedoEdges: options?.canRedoEdges,
+          },
+        );
       }
       element.replaceChildren(
         toolbar,
         nodesSection,
         edgesSection,
+        framesSection,
         ...(hasExternalNodeInspector ? [] : [nodeInspector.element]),
         ...(hasExternalEdgeInspector ? [] : [edgeInspector.element]),
       );

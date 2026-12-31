@@ -118,7 +118,7 @@ The design tree holds the full rationale for each decision. The file
 <!-- project-inventory:start -->
 ```json
 {
-  "file_count": 55,
+  "file_count": 61,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -139,6 +139,7 @@ The design tree holds the full rationale for each decision. The file
       "vite.config.ts"
     ],
     "src": [
+      "src/canvas-frames.test.ts",
       "src/canvas.test.ts",
       "src/canvas.ts",
       "src/contracts.test.ts",
@@ -148,6 +149,10 @@ The design tree holds the full rationale for each decision. The file
       "src/edge-inspector.ts",
       "src/edges.test.ts",
       "src/edges.ts",
+      "src/frame-inspector.test.ts",
+      "src/frame-inspector.ts",
+      "src/frames.test.ts",
+      "src/frames.ts",
       "src/guards.ts",
       "src/history.ts",
       "src/inspector.test.ts",
@@ -175,6 +180,7 @@ The design tree holds the full rationale for each decision. The file
       "src/wiki-links.ts",
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
+      "src/workspace-frames.test.ts",
       "src/workspace-nodes.test.ts",
       "src/workspace-position.test.ts",
       "src/workspace-wiki-links.test.ts",

@@ -643,4 +643,37 @@ describe("Node inspector", () => {
     expect(keys).toContain("role");
     expect(row.dataset.seededBy).toBe("location");
   });
+
+  it("handles missing property inputs and untagged rows defensively", async () => {
+    const onSaveNode = vi.fn(async () => true);
+    const inspector = createNodeInspector({ onSaveNode });
+    const graph = makeGraph();
+    inspector.sync(graph, "n1");
+
+    // Untagged row exercises parseSeedProvenance()'s "none" branch during prune.
+    const untagged = inspector.element.querySelector<HTMLElement>(".property-row")!;
+    delete untagged.dataset.seededBy;
+    untagged.querySelector<HTMLInputElement>(".property-key")!.value = "mystery";
+    untagged.querySelector<HTMLInputElement>(".property-value")!.value = "kept";
+
+    // Remove inputs from one row to hit collectFields() key/value fallbacks.
+    const add = inspector.element.querySelector<HTMLButtonElement>(".outline-add-property")!;
+    add.click();
+    const rows = inspector.element.querySelectorAll<HTMLElement>(".property-row");
+    const mangled = rows[rows.length - 1]!;
+    mangled.querySelector(".property-key")!.remove();
+    mangled.querySelector(".property-value")!.remove();
+
+    // Trigger pruneAutoSeededRows with a missing-input row present too.
+    const presetSelect = inspector.element.querySelector<HTMLSelectElement>("#node-preset")!;
+    presetSelect.value = "location";
+    presetSelect.dispatchEvent(new Event("change", { bubbles: true }));
+
+    // Save should still succeed (mangled row skipped, untagged row preserved).
+    saveButton(inspector.element).click();
+    await Promise.resolve();
+    expect(onSaveNode).toHaveBeenCalled();
+    const saved = (onSaveNode.mock.calls[0] as unknown[])[1] as { properties: Record<string, unknown> };
+    expect(saved.properties["mystery"]).toBe("kept");
+  });
 });

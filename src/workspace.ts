@@ -128,7 +128,7 @@ function writeActiveId(id: string | null): void {
       localStorage.removeItem(ACTIVE_PROJECT_KEY);
     }
   } catch {
-    // Storage unavailable; workspace still functions for this session.
+    void 0;
   }
 }
 
@@ -180,8 +180,6 @@ export function createWorkspace(): Workspace {
     setState({ alert: { kind: "error", message } });
   }
 
-  // Resets both histories: every project switch/create/import/delete path
-  // funnels through here, and Edge history must not leak across Projects.
   function resetHistories(): void {
     nodeHistory = createNodeHistory();
     nodeHistoryGeneration += 1;
@@ -488,10 +486,6 @@ export function createWorkspace(): Workspace {
     const projectId = graph.project.id;
     const generation = nodeHistoryGeneration;
     const nextEdges = edgeChanges?.nextEdges ?? graph.edges;
-    // Node and Edge histories are separate slices: removing a Node that
-    // an Edge still references would orphan that Edge and the store would
-    // reject the save with only a generic message. Refuse up front and
-    // name the Edge(s) so the author undoes the Edge change first.
     const nextNodeIds = new Set(nextNodes.map((node) => node.id));
     const nextTypeIds = new Set(graph.edgeTypes.map((type) => type.id));
     const orphanedEdges = nextEdges.filter(
@@ -695,10 +689,7 @@ export function createWorkspace(): Workspace {
     });
   }
 
-  // Edge commits ride the same serialized queue as Node commits so a
-  // queued Node save and Edge save can never overwrite each other with a
-  // stale graph snapshot.
-  async function commitEdgeChange(
+  async function queuedCommitEdgeChange(
     nextSlice: EdgeSlice,
     nextHistory: EdgeHistory,
     message: string,
@@ -707,8 +698,6 @@ export function createWorkspace(): Workspace {
     if (!graph) return false;
     const projectId = graph.project.id;
     const generation = edgeHistoryGeneration;
-    // Symmetric guard for Edge undo/redo: a restored slice must not
-    // reference a Node that no longer exists (or a deleted Edge type).
     const nodeIds = new Set(graph.nodes.map((node) => node.id));
     const typeIds = new Set(nextSlice.edgeTypes.map((type) => type.id));
     const orphanedEdges = nextSlice.edges.filter(
@@ -725,8 +714,6 @@ export function createWorkspace(): Workspace {
       const missingTypeIds = new Set(
         orphanedEdges.map((edge) => edge.typeId).filter((id) => !typeIds.has(id)),
       );
-      // Direction-accurate instruction: a missing Node removed by a Node
-      // Undo sits in the Node redo stack, so Redo (not Undo) restores it.
       const redoRestores = [...missingNodeIds].some((id) =>
         nodeHistory.future.some((entry) => entry.after.some((node) => node.id === id)),
       );
@@ -776,7 +763,7 @@ export function createWorkspace(): Workspace {
       }
       const before = edgeSliceOf(graph);
       const after: EdgeSlice = { edges: [...before.edges, edge], edgeTypes: before.edgeTypes };
-      const saved = await commitEdgeChange(
+      const saved = await queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Create edge", before, after),
         "Created edge.",
@@ -807,7 +794,7 @@ export function createWorkspace(): Workspace {
         edges: before.edges.map((edge) => (edge.id === id ? updated : edge)),
         edgeTypes: before.edgeTypes,
       };
-      return commitEdgeChange(
+      return queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Edit edge", before, after),
         "Saved edge.",
@@ -826,7 +813,7 @@ export function createWorkspace(): Workspace {
         edges: before.edges.filter((edge) => edge.id !== id),
         edgeTypes: before.edgeTypes,
       };
-      return commitEdgeChange(
+      return queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Delete edge", before, after),
         "Deleted edge.",
@@ -850,7 +837,7 @@ export function createWorkspace(): Workspace {
         edges: before.edges.map((edge) => (edge.id === id ? reversed : edge)),
         edgeTypes: before.edgeTypes,
       };
-      return commitEdgeChange(
+      return queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Reverse edge", before, after),
         "Reversed edge.",
@@ -872,7 +859,7 @@ export function createWorkspace(): Workspace {
         edges: before.edges,
         edgeTypes: [...before.edgeTypes, type],
       };
-      const saved = await commitEdgeChange(
+      const saved = await queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Create edge type", before, after),
         `Created edge type "${type.name}".`,
@@ -909,7 +896,7 @@ export function createWorkspace(): Workspace {
         edges: before.edges,
         edgeTypes: before.edgeTypes.map((type) => (type.id === typeId ? updated : type)),
       };
-      return commitEdgeChange(
+      return queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Edit edge type", before, after),
         `Saved edge type "${updated.name}".`,
@@ -928,7 +915,7 @@ export function createWorkspace(): Workspace {
       }
       const before = edgeSliceOf(graph);
       const after: EdgeSlice = { edges: before.edges, edgeTypes: nextTypes };
-      return commitEdgeChange(
+      return queuedCommitEdgeChange(
         after,
         pushEdgeHistory(edgeHistory, "Delete edge type", before, after),
         "Deleted edge type.",
@@ -943,7 +930,7 @@ export function createWorkspace(): Workspace {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return;
       const result = undoEdgeHistory(edgeHistory);
       if (!result) return;
-      await commitEdgeChange(result.slice, result.history, `Undo: ${result.label}.`);
+      await queuedCommitEdgeChange(result.slice, result.history, `Undo: ${result.label}.`);
     });
   }
 
@@ -954,7 +941,7 @@ export function createWorkspace(): Workspace {
       if (isStaleEdgeCommit(queuedProjectId, queuedGeneration)) return;
       const result = redoEdgeHistory(edgeHistory);
       if (!result) return;
-      await commitEdgeChange(result.slice, result.history, `Redo: ${result.label}.`);
+      await queuedCommitEdgeChange(result.slice, result.history, `Redo: ${result.label}.`);
     });
   }
 

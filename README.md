@@ -109,7 +109,7 @@ governs visual details only.
 {
   "project": "node-graph",
   "version": "0.1.0",
-  "file_count": 55,
+  "file_count": 61,
   "structure": {
     ".agent": [
       ".agent/contracts/README.md",
@@ -130,6 +130,7 @@ governs visual details only.
       "vite.config.ts"
     ],
     "src": [
+      "src/canvas-frames.test.ts",
       "src/canvas.test.ts",
       "src/canvas.ts",
       "src/contracts.test.ts",
@@ -139,6 +140,10 @@ governs visual details only.
       "src/edge-inspector.ts",
       "src/edges.test.ts",
       "src/edges.ts",
+      "src/frame-inspector.test.ts",
+      "src/frame-inspector.ts",
+      "src/frames.test.ts",
+      "src/frames.ts",
       "src/guards.ts",
       "src/history.ts",
       "src/inspector.test.ts",
@@ -166,6 +171,7 @@ governs visual details only.
       "src/wiki-links.ts",
       "src/workspace-edges.test.ts",
       "src/workspace-extra.test.ts",
+      "src/workspace-frames.test.ts",
       "src/workspace-nodes.test.ts",
       "src/workspace-position.test.ts",
       "src/workspace-wiki-links.test.ts",
@@ -235,6 +241,11 @@ governs visual details only.
       "purpose": "NPM package metadata, scripts, and dependency declarations."
     },
     {
+      "path": "src/canvas-frames.test.ts",
+      "kind": "test",
+      "purpose": "Tests for Canvas Group frame rendering/selection, drag-move/resize commits, and keyboard create/move interactions."
+    },
+    {
       "path": "src/canvas.test.ts",
       "kind": "test",
       "purpose": "Tests for the Canvas view: DOM card rendering at persisted x/y, selection, drag-to-move commit, keyboard move/zoom, pan/zoom view state, and focus restore."
@@ -278,6 +289,26 @@ governs visual details only.
       "path": "src/edges.ts",
       "kind": "source",
       "purpose": "Pure Edge domain operations (create/edit/reverse/delete, custom Edge types) plus snapshot undo/redo history over the {edges, edgeTypes} slice."
+    },
+    {
+      "path": "src/frame-inspector.test.ts",
+      "kind": "test",
+      "purpose": "Tests for the Frame inspector: render, rename save, dirty-name preservation, and hidden state."
+    },
+    {
+      "path": "src/frame-inspector.ts",
+      "kind": "source",
+      "purpose": "Frame inspector UI for renaming the selected Group frame and showing its rect."
+    },
+    {
+      "path": "src/frames.test.ts",
+      "kind": "test",
+      "purpose": "Tests for pure Group frame domain ops: rect validation, center containment, frame+node move, and deterministic auto-layout."
+    },
+    {
+      "path": "src/frames.ts",
+      "kind": "source",
+      "purpose": "Pure Group frame domain operations (create/rename/resize/move), geometric node containment, deterministic auto-layout, and spatial undo/redo history over {nodes,frames}."
     },
     {
       "path": "src/guards.ts",
@@ -413,6 +444,11 @@ governs visual details only.
       "path": "src/workspace-extra.test.ts",
       "kind": "test",
       "purpose": "Additional edge-case tests for workspace state controller (localStorage errors, load failure fallbacks, export failures, import confirmation error handling)."
+    },
+    {
+      "path": "src/workspace-frames.test.ts",
+      "kind": "test",
+      "purpose": "Tests for workspace Group frame ops: create/rename/move/resize persistence, atomic undo/redo of frame+node moves, explicit auto-layout, and history reset."
     },
     {
       "path": "src/workspace-nodes.test.ts",

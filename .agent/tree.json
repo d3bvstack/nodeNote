@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "root_id": "root",
   "spec_ref": "spec:node-graph@v1",
-  "updated_at": "2026-12-30T22:58:17.393Z",
+  "updated_at": "2026-12-30T23:44:07.173Z",
   "nodes": {
     "exp-01": {
       "id": "exp-01",
@@ -1900,6 +1900,36 @@
         "chk:fallow-audit=dup:15a80f79d750be92-gone;clone_groups=0;2-inherited-high-crap-only"
       ],
       "verify": "always",
+      "receipt": null,
+      "verdict": "PASS",
+      "log_ref": null,
+      "summary": "VER PASS"
+    },
+    "ver-59.a": {
+      "id": "ver-59.a",
+      "parent": null,
+      "status": "PASS",
+      "obj": "Adversarially verify #59 dedupe of canvas edge-chord geometry block: confirm behavior-preserving refactor, no scope creep, and acceptance criteria met.",
+      "deps": [],
+      "rw": [],
+      "ro": [
+        "src/**",
+        "tests/**",
+        ".opencode/**",
+        ".agent/**",
+        "DESIGN.md",
+        "README.md",
+        "package.json"
+      ],
+      "refs": [
+        "artifact:ver-59-a-context",
+        "git:HEAD (working-tree diff)",
+        "src/canvas.ts",
+        "src/canvas.test.ts",
+        ".agent/spec.md",
+        "DESIGN.md"
+      ],
+      "verify": "none",
       "receipt": null,
       "verdict": "PASS",
       "log_ref": null,

@@ -151,19 +151,28 @@ function pairOffsets(count: number): number[] {
   return Array.from({ length: count }, (_, i) => (i - mid) * PARALLEL_EDGE_SPACING);
 }
 
+function edgeChordGeometry(
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+): { nx: number; ny: number; mx: number; my: number } {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return {
+    nx: -dy / len,
+    ny: dx / len,
+    mx: (start.x + end.x) / 2,
+    my: (start.y + end.y) / 2,
+  };
+}
+
 function quadPath(
   start: { x: number; y: number },
   end: { x: number; y: number },
   offset: number,
 ): string {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const mx = (start.x + end.x) / 2 + nx * offset;
-  const my = (start.y + end.y) / 2 + ny * offset;
-  return `M ${start.x} ${start.y} Q ${mx} ${my} ${end.x} ${end.y}`;
+  const c = quadControlPoint(start, end, offset);
+  return `M ${start.x} ${start.y} Q ${c.x} ${c.y} ${end.x} ${end.y}`;
 }
 
 function loopPath(box: CardBox, offset: number): string {
@@ -179,14 +188,10 @@ function quadControlPoint(
   end: { x: number; y: number },
   offset: number,
 ): { x: number; y: number } {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
+  const { nx, ny, mx, my } = edgeChordGeometry(start, end);
   return {
-    x: (start.x + end.x) / 2 + nx * offset,
-    y: (start.y + end.y) / 2 + ny * offset,
+    x: mx + nx * offset,
+    y: my + ny * offset,
   };
 }
 
@@ -257,13 +262,7 @@ function bendFromPoint(
   end: { x: number; y: number },
   point: { x: number; y: number },
 ): number {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const mx = (start.x + end.x) / 2;
-  const my = (start.y + end.y) / 2;
+  const { nx, ny, mx, my } = edgeChordGeometry(start, end);
   // control point C = midpoint + n*offset; bezier(0.5) B = (s + 2C + e)/4 = midpoint + n*offset/2
   // => offset = 2 * dot(B - midpoint, n)
   return 2 * ((point.x - mx) * nx + (point.y - my) * ny);

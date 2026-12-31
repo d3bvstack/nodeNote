@@ -156,6 +156,13 @@ describe("ProjectStore save/load/list/delete", () => {
     await expect(loadProject(graph.project.id)).resolves.toBeNull();
   });
 
+  it("rejects saving a graph whose project field is not a record", async () => {
+    const graph = makeGraph("p-save-bad-project", "Bad Project");
+    const bad = { ...structuredClone(graph), project: "nope" } as unknown as ProjectGraph;
+    await expect(saveProject(bad)).rejects.toThrow(/graph\.project is required/i);
+    await expect(loadProject(graph.project.id)).resolves.toBeNull();
+  });
+
   it("lists saved projects as Project records sorted by name", async () => {
     const zeta = makeGraph("p-list-zeta", "Zeta");
     const alpha = makeGraph("p-list-alpha", "Alpha");
@@ -418,6 +425,16 @@ describe("ProjectStore export/import", () => {
           graph: {
             ...structuredClone(graph),
             frames: [{ ...graph.frames[0], width: "wide" }],
+          },
+        },
+      ],
+      [
+        "frame non-positive size",
+        {
+          ...valid,
+          graph: {
+            ...structuredClone(graph),
+            frames: [{ ...graph.frames[0], width: 0 }],
           },
         },
       ],

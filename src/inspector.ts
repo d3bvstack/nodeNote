@@ -188,21 +188,33 @@ export function createNodeInspector(handlers?: NodeInspectorHandlers): NodeInspe
     return PRESET_SEED_PROPERTIES[presetType] ?? [];
   }
 
+  // A row counts as auto-seeded for `preset` when it was seeded by that
+  // preset, or (legacy loaded rows without a tag) its key is one of the
+  // preset's seed keys. Manual rows are never auto-seeded.
+  function wasAutoSeededForPreset(
+    key: string,
+    seededBy: string | undefined,
+    preset: string | null,
+    presetSeeds: ReadonlySet<string>,
+  ): boolean {
+    if (seededBy === "manual") return false;
+    if (seededBy) return seededBy === preset;
+    return preset !== null && presetSeeds.has(key);
+  }
+
   function pruneAutoSeededRows(oldPreset: string | null, newPreset: string | null): void {
+    const oldSeeds = new Set(currentSeedKeys(oldPreset));
     const newSeeds = new Set(currentSeedKeys(newPreset));
     let removed = false;
     for (const row of Array.from(propertiesRows.querySelectorAll<HTMLElement>(".property-row"))) {
       const key = row.querySelector<HTMLInputElement>(".property-key")?.value.trim() ?? "";
       const value = row.querySelector<HTMLInputElement>(".property-value")?.value ?? "";
       const seededBy = row.dataset.seededBy;
-      const isManual = seededBy === "manual";
-      const oldSeeds = new Set(currentSeedKeys(oldPreset));
-      const wasAutoForOld = isManual
-        ? false
-        : seededBy
-          ? seededBy === oldPreset
-          : (oldPreset !== null && value === "" && oldSeeds.has(key));
-      if (wasAutoForOld && value === "" && !newSeeds.has(key) && (seededBy === oldPreset || oldSeeds.has(key))) {
+      const isPrunableEmptyAutoSeed =
+        value === "" &&
+        !newSeeds.has(key) &&
+        wasAutoSeededForPreset(key, seededBy, oldPreset, oldSeeds);
+      if (isPrunableEmptyAutoSeed) {
         row.remove();
         removed = true;
       }

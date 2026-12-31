@@ -555,6 +555,32 @@ export function createWorkspace(): Workspace {
     });
   }
 
+  function planNodeEdit(
+    graph: ProjectGraph,
+    id: string,
+    fields: NodeEditFields,
+    confirmedTitles?: readonly string[],
+  ): WikiLinkPlan | null {
+    let plan: WikiLinkPlan;
+    try {
+      plan = planWikiLinkSync(graph, id, fields.bodyMarkdown, { confirmedTitles });
+    } catch (err) {
+      setError(edgeError(err));
+      return null;
+    }
+    const confirmedNewTitles = new Set(plan.newNodes.map((node) => node.title));
+    const unconfirmed = plan.unresolvedTitles.filter(
+      (title) => !confirmedNewTitles.has(title),
+    );
+    if (unconfirmed.length > 0) {
+      setError(
+        `Unresolved [[...]] links: ${unconfirmed.join(", ")}. Confirm creating these Nodes before saving.`,
+      );
+      return null;
+    }
+    return plan;
+  }
+
   async function updateNode(
     id: string,
     fields: NodeEditFields,
@@ -574,23 +600,8 @@ export function createWorkspace(): Workspace {
         setError("Node not found.");
         return false;
       }
-      let plan: WikiLinkPlan;
-      try {
-        plan = planWikiLinkSync(graph, id, fields.bodyMarkdown, { confirmedTitles });
-      } catch (err) {
-        setError(edgeError(err));
-        return false;
-      }
-      const confirmedNodeTitles = new Set(plan.newNodes.map((node) => node.title));
-      const unconfirmed = plan.unresolvedTitles.filter(
-        (title) => !confirmedNodeTitles.has(title),
-      );
-      if (unconfirmed.length > 0) {
-        setError(
-          `Unresolved [[...]] links: ${unconfirmed.join(", ")}. Confirm creating these Nodes before saving.`,
-        );
-        return false;
-      }
+      const plan = planNodeEdit(graph, id, fields, confirmedTitles);
+      if (!plan) return false;
       const nodesChanged =
         !nodeFieldsEqual(editableFieldsOf(existing), fields) || plan.newNodes.length > 0;
       const edgesChanged = plan.newEdges.length > 0;
@@ -599,35 +610,34 @@ export function createWorkspace(): Workspace {
       }
       const updated = applyNodeEdit(existing, fields);
       const baseOffset = graph.nodes.length * 24;
-      const newNodes = plan.newNodes.map((node, index) => ({
+      const positionedNewNodes = plan.newNodes.map((node, index) => ({
         ...node,
         x: baseOffset + index * 24,
         y: baseOffset + index * 24,
       }));
       const nextNodes = nodesChanged
-        ? [...graph.nodes.map((node) => (node.id === id ? updated : node)), ...newNodes]
+        ? [...graph.nodes.map((node) => (node.id === id ? updated : node)), ...positionedNewNodes]
         : graph.nodes;
       const nextEdges = edgesChanged ? [...graph.edges, ...plan.newEdges] : graph.edges;
-      const edgeChanges =
-        edgesChanged
-          ? {
-              nextEdges,
-              nextHistory: pushEdgeHistory(
-                edgeHistory,
-                "Wiki-link mentions",
-                edgeSliceOf(graph),
-                { edges: nextEdges, edgeTypes: graph.edgeTypes },
-              ),
-            }
-          : undefined;
-      return commitNodeChange(
-        nextNodes,
-        nodesChanged ? pushNodeHistory(nodeHistory, "Edit node", graph.nodes, nextNodes) : null,
+      const edgeChanges = edgesChanged
+        ? {
+            nextEdges,
+            nextHistory: pushEdgeHistory(
+              edgeHistory,
+              "Wiki-link mentions",
+              edgeSliceOf(graph),
+              { edges: nextEdges, edgeTypes: graph.edgeTypes },
+            ),
+          }
+        : undefined;
+      const nextNodeHistory = nodesChanged
+        ? pushNodeHistory(nodeHistory, "Edit node", graph.nodes, nextNodes)
+        : null;
+      const message =
         edgesChanged && !nodesChanged
           ? `Synced mentions for "${existing.title}".`
-          : `Saved node "${updated.title}".`,
-        edgeChanges,
-      );
+          : `Saved node "${updated.title}".`;
+      return commitNodeChange(nextNodes, nextNodeHistory, message, edgeChanges);
     });
   }
 

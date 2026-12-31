@@ -15,12 +15,12 @@ export const MIN_FRAME_WIDTH = 120;
 export const MIN_FRAME_HEIGHT = 80;
 export const DEFAULT_NODE_WIDTH = 180;
 export const DEFAULT_NODE_HEIGHT = 72;
-export const FRAME_PADDING = 24;
-export const AUTO_LAYOUT_ORIGIN_X = 40;
-export const AUTO_LAYOUT_ORIGIN_Y = 40;
-export const AUTO_LAYOUT_COL_GAP = 260;
-export const AUTO_LAYOUT_ROW_GAP = 140;
-export const MAX_SPATIAL_HISTORY_ENTRIES = 100;
+const FRAME_PADDING = 24;
+const AUTO_LAYOUT_ORIGIN_X = 40;
+const AUTO_LAYOUT_ORIGIN_Y = 40;
+const AUTO_LAYOUT_COL_GAP = 260;
+const AUTO_LAYOUT_ROW_GAP = 140;
+const MAX_SPATIAL_HISTORY_ENTRIES = 100;
 
 export interface FrameRect {
   x: number;
@@ -65,14 +65,14 @@ export function cloneFrames(frames: readonly GroupFrame[]): GroupFrame[] {
   return cloneJson([...frames]);
 }
 
-export function cloneSpatialSlice(slice: SpatialSlice): SpatialSlice {
+function cloneSpatialSlice(slice: SpatialSlice): SpatialSlice {
   return {
     nodes: cloneJson([...slice.nodes]),
     frames: cloneFrames(slice.frames),
   };
 }
 
-export function normalizeFrameRect(rect: FrameRect): FrameRect {
+function normalizeFrameRect(rect: FrameRect): FrameRect {
   assertFiniteRect(rect);
   if (rect.width < MIN_FRAME_WIDTH || rect.height < MIN_FRAME_HEIGHT) {
     throw new Error(
@@ -141,7 +141,7 @@ export function applyFrameResize(frame: GroupFrame, rect: FrameRect): GroupFrame
   return { ...frame, ...normalizeFrameRect(rect) };
 }
 
-export function nodeSizeOrDefault(size?: NodeSize): NodeSize {
+function nodeSizeOrDefault(size?: NodeSize): NodeSize {
   return {
     width:
       size && isFiniteNumber(size.width) && size.width > 0

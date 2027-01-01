@@ -33,7 +33,7 @@ jobs:
         run: npm ci
 
       - name: Cache .fallow
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .fallow/
           key: fallow-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
